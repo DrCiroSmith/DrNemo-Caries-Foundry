@@ -33,5 +33,5 @@ COPY . /app/
 # Expose Streamlit dashboard port
 EXPOSE 8501
 
-# Default command: run biophysical verification suite
-CMD ["pytest", "tests/test_foundry.py", "-v"]
+# Default command: run full verification suite
+CMD ["pytest", "tests/", "-v"]

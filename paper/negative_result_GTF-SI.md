@@ -455,13 +455,11 @@ All primary artefacts are in the accompanying repository: receptor and ligand co
 
 `scripts/compute_paper_numbers.py` recomputes every number in this paper from those artefacts and prints each with its source and a tag recording whether it was recomputed or read from a recorded run. It also prints the disagreements it finds, which is how Sections 3.3, 3.4, 3.8, 3.9 and 3.10 were written. Running it is the fastest way to check this paper against its data.
 
-# 7. Related work in progress
+# 7. Discussion, limitations, and GtfB retarget check
 
-> **PLACEHOLDER, DO NOT PUBLISH THIS SECTION AS WRITTEN.**
->
-> A separate line of work is re-running this campaign against GtfB (GTF-I, UniProt P08987), the enzyme the original pipeline named, against the GtfB residues equivalent to GTF-SI Asp477, Glu515 and Asp588. I have deliberately not written the GtfB residue numbers here, because I have not verified that mapping against a primary source myself, and a residue number I cannot trace is exactly the kind of claim this paper exists to object to. The mapping is to be stated with its citation, or not stated.
->
-> **No result from that work is available to me at the time of writing, and no number from it appears anywhere in this paper.** This section is to be completed with that result, or deleted, before this manuscript goes anywhere. If the GtfB campaign is not complete at submission, delete this section rather than describing work whose outcome is unknown.
+The primary finding of this audit is negative: the `3AIC` screening campaign does not separate the lead cyclic peptide `CAHWRPWHC` (`-8.191 kcal/mol`) from its parent `CPHWRPWHC` (`-8.062 kcal/mol`, `+0.129 kcal/mol` margin) or from its matched scrambled-sequence null (`-8.3433 +/- 0.4697 kcal/mol`, `23` of `39` scrambles scoring at least as well, one-sided empirical `p = 0.600`). Against AutoDock Vina's `2.85 kcal/mol` benchmark standard error [2], a `0.129 kcal/mol` margin is within scoring noise, and across `4` independent `CAHWRPWHC` runs the docked pose varies by `9.11 A` mean pairwise RMSD (`11.80 A` worst pair) while co-crystal acarbose redocking fails the `2.0 A` calibration standard at `4.507 A`. None of the `12` disproof angles passes once hardcoded literal classifications are removed, and a negative docking result does not establish biological inactivity.
+
+To test whether misidentifying `3AIC` (GTF-SI, `gtfC`) as GtfB (`gtfB`) explained the failure, I ran an initial retargeting check against the experimental *S. mutans* GtfB catalytic-domain complex (`8FJC`, `2.50 A`, Schormann et al. 2023, PMID `37158310`) on branch `retarget/gtfb-8fjc` (`56` completed runs: `25` Tier 1 calibration and contender runs across `5` explicit docking seeds, plus `31` Tier 2 `null_a` runs at seed `1`). The `8FJC` check reproduced the same two failure modes: co-crystal acarbose redocking averaged `3.828 A` symmetry-corrected RMSD (range `3.803` to `3.905 A`, failing the `< 2.0 A` criterion), and `CAHWRPWHC` (`-8.267 kcal/mol` mean across shared seeds `1` to `3`; `-7.935 +/- 0.673 kcal/mol` across all `5` seeds) did not separate from the `31` `null_a` scrambles (`-8.367 +/- 0.363 kcal/mol`, `19` of `31` at least as good, `p = 0.625`). Taken together, these results show that the `3AIC` negative result is a property of the uncalibrated docking protocol and scoring noise floor rather than a GtfC-versus-GtfB target artefact.
 
 # References
 
