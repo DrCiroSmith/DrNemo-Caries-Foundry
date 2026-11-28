@@ -149,7 +149,7 @@ def check(path: Path) -> dict:
     res = None
     for r in s["remarks"]:
         if r.startswith("REMARK   2 RESOLUTION."):
-            for tok in r.split():
+            for tok in r.split("RESOLUTION.", 1)[1].split():
                 try:
                     res = float(tok)
                     break

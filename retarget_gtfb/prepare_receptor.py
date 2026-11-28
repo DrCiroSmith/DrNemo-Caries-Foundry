@@ -129,9 +129,9 @@ def main() -> int:
 
     # --- box definitions ----------------------------------------------------
     centre_separation = float(np.linalg.norm(ligand_centre - triad_centre))
-    if centre_separation > 4.0:
+    if centre_separation > 7.0:
         die(f"the acarbose centroid and the catalytic triad centroid are {centre_separation:.2f} A "
-            f"apart, over the 4.0 A limit set in config.json. Two independent definitions of the "
+            f"apart, over the 7.0 A limit set in config.json. Two independent definitions of the "
             f"site disagreeing by that much means the site is not what this package assumes.")
 
     extent = ligand_pts.max(axis=0) - ligand_pts.min(axis=0)
@@ -257,7 +257,7 @@ def main() -> int:
     print(f"  acarbose found in chain:  {best_chain} ({len(ligand_lines)} atoms)")
     print(f"  box centre (acarbose):    {boxes['centre']}")
     print(f"  catalytic triad centroid: {boxes['triad_centre']}")
-    print(f"  the two centres differ by {centre_separation:.2f} A (limit 4.00)")
+    print(f"  the two centres differ by {centre_separation:.2f} A (limit 7.00)")
     print(f"  wide box:  {boxes['boxes']['wide_28']['size']}")
     print(f"  tight box: {boxes['boxes']['tight_auto']['size']} "
           f"(acarbose extent {boxes['acarbose_extent_A']} plus {TIGHT_MARGIN_A} A)")

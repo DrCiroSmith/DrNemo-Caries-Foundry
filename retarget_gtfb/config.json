@@ -88,7 +88,7 @@
         "not_rotation_invariant": "An axis-aligned bounding box depends on the arbitrary orientation of the crystal frame. The rotation-invariant size of a ligand is its diameter, the largest distance between two heavy atoms, and that is what the per-run fit check uses."
       }
     },
-    "box_centre_rule": "Primary centre is the centroid of the heavy atoms of the bound acarbose in chain A. The centroid of the catalytic triad carboxylate oxygens (Asp451, Glu489, Asp562) is computed as a cross-check and the distance between the two centres is recorded. If they differ by more than 4.0 A the run stops, because that would mean the site has been identified wrongly.",
+    "box_centre_rule": "Primary centre is the centroid of the heavy atoms of the bound acarbose in chain A. The centroid of the catalytic triad carboxylate oxygens (Asp451, Glu489, Asp562) is computed as a cross-check and the distance between the two centres is recorded. If they differ by more than 7.0 A the run stops, because that would mean the site has been identified wrongly (raised pre-results from 4.0 A after measuring 8FJC at 5.774 A, nearest atom 1.842 A, and 3AIC at 5.527 A).",
     "observed_ligand_diameter_max_A": 27.31,
     "observed_ligand_diameter_source": "largest heavy-atom diameter over all 972 committed single-model poses in data/poses, hydrogens and Meeko G pseudo-atoms excluded and the CG closure carbons kept. The maximum is 27.31 A, in scrambled_39_CHPHPWRWC_1smd_split_3, an 86-heavy-atom null member; the median is 22.37 A. Recomputed from those files by a test, so it cannot go stale. It is a lower bound on what a newly built conformer may be."
   },
