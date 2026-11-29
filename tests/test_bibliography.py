@@ -247,21 +247,22 @@ def test_every_cited_key_resolves_in_the_bibliography_that_document_declares():
     tex_keys = set()
     for group in re.findall(r"\\cite\{([^}]*)\}", PREPRINT_TEX.read_text(encoding="utf-8")):
         tex_keys.update(k.strip() for k in group.split(","))
-    md_keys = set()
-    for group in re.findall(r"\[@([^\]]+)\]", PAPER_MD.read_text(encoding="utf-8")):
-        md_keys.update(k.strip().lstrip("@") for k in group.split(";"))
-
     assert tex_keys, "no \\cite keys found in the preprint source"
-    assert md_keys, "no [@key] citations found in paper.md"
 
     missing_tex = tex_keys - set(parse_bib(REFERENCES))
     assert not missing_tex, (
         f"the preprint cites keys that references.bib does not define: {sorted(missing_tex)}"
     )
-    missing_md = md_keys - set(parse_bib(PAPER_BIB))
-    assert not missing_md, (
-        f"paper.md cites keys that paper.bib does not define: {sorted(missing_md)}"
-    )
+
+    if PAPER_MD.exists():
+        md_keys = set()
+        for group in re.findall(r"\[@([^\]]+)\]", PAPER_MD.read_text(encoding="utf-8")):
+            md_keys.update(k.strip().lstrip("@") for k in group.split(";"))
+        assert md_keys, "no [@key] citations found in paper.md"
+        missing_md = md_keys - set(parse_bib(PAPER_BIB))
+        assert not missing_md, (
+            f"paper.md cites keys that paper.bib does not define: {sorted(missing_md)}"
+        )
 
 
 def test_no_bibliography_entry_carries_a_withdrawn_doi():

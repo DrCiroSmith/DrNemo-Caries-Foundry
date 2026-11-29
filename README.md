@@ -264,9 +264,7 @@ DrNemo-Caries-Foundry/
 │   └── verify_educational_sops.py       # Notebook execution verifier
 ├── tests/
 │   └── test_foundry.py                  # Unit and single-source-of-truth test suite
-├── analyzer.py                          # Local clinical synthesis
 ├── biophysics_engine.py                 # AutoDock Vina, Vinardo, OpenMM engine
-├── compliance_logger.py                 # Audit and provenance logger
 ├── dashboard.py                         # Streamlit 3D visualization platform
 ├── falsification_engine.py              # Karl Popper falsification suite
 ├── foundry_cli.py                       # Foundry command-line interface
