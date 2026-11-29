@@ -248,7 +248,6 @@ DrNemo-Caries-Foundry/
 │   └── vendor/                          # Vendored 3Dmol-min.js
 ├── manuscript/
 │   ├── DrNemo_Preprint.tex              # Earlier preprint, superseded, see section 5
-│   ├── DrNemo_Preprint.pdf              # Compiled earlier preprint
 │   ├── figures/                         # Generated from the ledger by render_figures_svg.py
 │   └── superseded/                      # Withdrawn figures, kept as a record
 ├── notebooks/                           # Educational SOP Jupyter notebooks (SOP_00..05)
