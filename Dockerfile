@@ -2,7 +2,7 @@
 FROM python:3.12-slim-bookworm
 
 LABEL maintainer="Dr. Roi Castrellon, DDS <roisasha@gmail.com>"
-LABEL description="DrNemo Caries Foundry — Autonomous Biophysical Falsification & Discovery Engine"
+LABEL description="DrNemo Caries Foundry: Computational Falsification and Negative-Control Benchmark (GTF-SI 3AIC vs Amylase 1SMD)"
 
 # Set deterministic environment
 ENV PYTHONUNBUFFERED=1 \
