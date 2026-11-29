@@ -1,0 +1,124 @@
+{
+  "header": "TRANSFERASE/TRANSFERASE INHIBITOR       19-DEC-22   8FJC",
+  "title": "STRUCTURE OF THE CATALYTIC DOMAIN OF STREPTOCOCCUS MUTANS GTFB COMPLEXED TO ACARBOSE IN TETRAGONAL SPACE GROUP P4322",
+  "resolution_angstrom_from_file": 2.5,
+  "chain_a_residues_observed": 840,
+  "chain_a_residue_range": [
+    208,
+    1047
+  ],
+  "catalytic_and_contact_residues": {
+    "ASP451": "ASP",
+    "GLU489": "GLU",
+    "ASP562": "ASP",
+    "TRP491": "TRP",
+    "ARG449": "ARG",
+    "ASN455": "ASN",
+    "ASN511": "ASN",
+    "ARG514": "ARG",
+    "HIS561": "HIS",
+    "ASP883": "ASP",
+    "GLN934": "GLN"
+  },
+  "inhibitor_residues_found": {
+    "C/GLC/1": 12,
+    "C/GLC/2": 11,
+    "C/AC1/3": 21,
+    "D/GLC/1": 12,
+    "D/GLC/2": 11,
+    "D/AC1/3": 21
+  },
+  "sulfate_sites": [
+    "A/1204",
+    "A/1205",
+    "A/1206",
+    "A/1207",
+    "A/1208",
+    "A/1209",
+    "A/1210",
+    "A/1211",
+    "A/1212",
+    "A/1213",
+    "A/1214",
+    "A/1215",
+    "A/1216",
+    "A/1217",
+    "A/1218",
+    "A/1219",
+    "A/1220",
+    "A/1221",
+    "A/1222",
+    "A/1223",
+    "A/1224",
+    "A/1225",
+    "A/1226",
+    "A/1227",
+    "A/1228",
+    "A/1229",
+    "B/1208",
+    "B/1209",
+    "B/1210",
+    "B/1211",
+    "B/1212",
+    "B/1213",
+    "B/1214",
+    "B/1215",
+    "B/1216",
+    "B/1217",
+    "B/1218",
+    "B/1219",
+    "B/1220",
+    "B/1221",
+    "B/1222",
+    "B/1223",
+    "B/1224",
+    "B/1225",
+    "B/1226",
+    "B/1227",
+    "B/1228",
+    "B/1229",
+    "B/1230",
+    "B/1231",
+    "B/1232"
+  ],
+  "sulfate_note": "51 sulfate ions present. 8FJC was grown from 2 M ammonium sulfate, so a sulfate may sit in the negatively charged subsites. prepare_receptor.py removes all heteroatoms and reports any that lay within 6 A of the box centre, because an arginine-rich ligand docking into a site that a sulfate occupies in the crystal is a result that needs stating, not hiding.",
+  "calcium_site_residues_stated_in_paper": {
+    "ASP411": "ASP"
+  },
+  "calcium_site_residues_derived_at_offset_26": {
+    "GLU405": "GLU",
+    "ASN455": "ASN",
+    "ASP933": "ASP"
+  },
+  "calcium_site_derived_mismatches": [],
+  "metal_ions_in_file": [
+    {
+      "resname": "CA",
+      "chain": "A",
+      "resnum": 1201,
+      "atom": "CA",
+      "xyz": [
+        -7.567,
+        22.698,
+        18.692
+      ]
+    },
+    {
+      "resname": "CA",
+      "chain": "B",
+      "resnum": 1201,
+      "atom": "CA",
+      "xyz": [
+        -20.728,
+        93.265,
+        -2.094
+      ]
+    }
+  ],
+  "calcium_ions_found": 2,
+  "calcium_note": "2 Ca2+ ion(s) present. Schormann et al. 2023 report a calcium ion in the intact GtfB catalytic domain, at a site whose coordinating residues are conserved across GtfB, GtfC and GtfD, and one of those residues (Asn455 in GtfB numbering) also hydrogen bonds acarbose, so the metal sits immediately beside the inhibitor subsites. prepare_receptor.py builds one receptor without it and one with it, and tier 6 docks against both.",
+  "n_protein_atoms": 13226,
+  "sha256": "2af53fc700cd1473fdee9b51051f2b936ee2ea666bd2d3a38808f0b48fab350c",
+  "path": "/home/drnemo/projects/DrNemo-Caries-Foundry-retarget/retarget_gtfb/receptor/8FJC.pdb",
+  "validated": true
+}
