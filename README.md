@@ -212,9 +212,9 @@ only figures that are generated from the committed data and tested against it.
   value; and concludes a corroborated anti-virulence hypothesis one paragraph
   after stating that the null was not rejected. Its name, resolution and
   residue numbering are wrong together in one sentence of its Methods, which is
-  how the mislabelling survived: each part corroborated the others. The PDF is kept because it is
-  the record of what was claimed, and it needs recompiling from the banner-bearing
-  source before it is linked, cited or sent to anyone.
+  is the record of what was claimed. It has been retired from `main` (preserved
+  in git history; the bannered `.tex` source is retained) and should not be
+  linked, cited or sent to anyone.
 
 ---
 
