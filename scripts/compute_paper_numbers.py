@@ -30,6 +30,7 @@ comparison unsound. In all three cases the manuscript has to say so rather than
 pick a value and move on. Checks that pass are printed inline, not here.
 """
 import collections
+from functools import lru_cache
 import hashlib
 import json
 import math
@@ -45,6 +46,7 @@ REPO = Path(__file__).parent.parent.resolve()
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "scripts"))
 
+from provenance import coordinate_digest as _prov_coordinate_digest  # noqa: E402
 from solubility_shield import (  # noqa: E402
     calc_net_charge_at_ph,
     calc_stephan_switch,
@@ -228,24 +230,30 @@ GLUE_TYPES = {"G", "G0", "G1", "G2", "G3"}
 HYDROGEN_TYPES = {"H", "HD", "HS"}
 
 
-def pdb_atoms(path, chain=None):
-    """Every atom record as a dict. A list, not a map: atom names repeat in these files,
-    and keying on them silently discards atoms."""
+@lru_cache(maxsize=64)
+def _pdb_atoms_all(path_str):
     out = []
-    for line in Path(path).read_text().splitlines():
-        if not line.startswith(("ATOM", "HETATM")):
-            continue
-        if chain and line[21] != chain:
-            continue
-        out.append({
-            "name": line[12:16].strip(),
-            "resname": line[17:20].strip(),
-            "resnum": int(line[22:26]),
-            "chain": line[21],
-            "xyz": (float(line[30:38]), float(line[38:46]), float(line[46:54])),
-            "type": line[76:78].strip(),
-        })
-    return out
+    with open(path_str, "r", encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            if not line.startswith(("ATOM", "HETATM")):
+                continue
+            out.append({
+                "name": line[12:16].strip(),
+                "resname": line[17:20].strip(),
+                "resnum": int(line[22:26]),
+                "chain": line[21],
+                "xyz": (float(line[30:38]), float(line[38:46]), float(line[46:54])),
+                "type": line[76:78].strip(),
+            })
+    return tuple(out)
+
+
+def pdb_atoms(path, chain=None):
+    """Every atom record as a dict (cached file read across sections)."""
+    all_atoms = _pdb_atoms_all(str(Path(path).resolve()))
+    if chain is None:
+        return list(all_atoms)
+    return [a for a in all_atoms if a["chain"] == chain]
 
 
 def atom_key(a):
@@ -289,33 +297,129 @@ def nearest(point, atoms):
     return min(euclid(point, a["xyz"]) for a in atoms)
 
 
+class _SpatialGrid:
+    """Exact 3D voxel spatial index in pure stdlib Python (zero external dependencies)."""
+
+    def __init__(self, atoms, cell_size=4.0):
+        self.cell = float(cell_size)
+        self.inv = 1.0 / self.cell
+        self.atoms = atoms
+        self.coords = [a["xyz"] for a in atoms]
+        buckets = {}
+        inv = self.inv
+        floor = math.floor
+        for idx, (x, y, z) in enumerate(self.coords):
+            key = (floor(x * inv), floor(y * inv), floor(z * inv))
+            buckets.setdefault(key, []).append(idx)
+        self.buckets = buckets
+
+    def any_within(self, xyz, radius, strict=False):
+        """Exact test whether any indexed atom is <= radius (or < radius if strict)."""
+        x, y, z = xyz
+        r2 = radius * radius
+        inv = self.inv
+        gx, gy, gz = math.floor(x * inv), math.floor(y * inv), math.floor(z * inv)
+        span = max(1, math.ceil(radius * inv))
+        buckets = self.buckets
+        coords = self.coords
+        for ix in range(gx - span, gx + span + 1):
+            for iy in range(gy - span, gy + span + 1):
+                for iz in range(gz - span, gz + span + 1):
+                    idxs = buckets.get((ix, iy, iz))
+                    if not idxs:
+                        continue
+                    for idx in idxs:
+                        ax, ay, az = coords[idx]
+                        dx, dy, dz = x - ax, y - ay, z - az
+                        d2 = dx * dx + dy * dy + dz * dz
+                        if d2 < r2 if strict else d2 <= r2:
+                            return True
+        return False
+
+    def nearest_dist(self, xyz):
+        """Exact minimum Euclidean distance from xyz to any indexed atom."""
+        x, y, z = xyz
+        inv = self.inv
+        gx, gy, gz = math.floor(x * inv), math.floor(y * inv), math.floor(z * inv)
+        buckets = self.buckets
+        coords = self.coords
+        for span in (1, 2):
+            best = float("inf")
+            for ix in range(gx - span, gx + span + 1):
+                for iy in range(gy - span, gy + span + 1):
+                    for iz in range(gz - span, gz + span + 1):
+                        idxs = buckets.get((ix, iy, iz))
+                        if not idxs:
+                            continue
+                        for idx in idxs:
+                            ax, ay, az = coords[idx]
+                            d2 = (x - ax) ** 2 + (y - ay) ** 2 + (z - az) ** 2
+                            if d2 < best:
+                                best = d2
+            if best <= (span * self.cell) ** 2:
+                return math.sqrt(best)
+        if not coords:
+            return float("inf")
+        return math.sqrt(min((x - ax) ** 2 + (y - ay) ** 2 + (z - az) ** 2 for ax, ay, az in coords))
+
+    def within_atom_indices(self, xyz, radius, strict=True):
+        """Return indices of all indexed atoms within radius."""
+        x, y, z = xyz
+        r2 = radius * radius
+        inv = self.inv
+        gx, gy, gz = math.floor(x * inv), math.floor(y * inv), math.floor(z * inv)
+        span = max(1, math.ceil(radius * inv))
+        buckets = self.buckets
+        coords = self.coords
+        hits = []
+        for ix in range(gx - span, gx + span + 1):
+            for iy in range(gy - span, gy + span + 1):
+                for iz in range(gz - span, gz + span + 1):
+                    idxs = buckets.get((ix, iy, iz))
+                    if not idxs:
+                        continue
+                    for idx in idxs:
+                        ax, ay, az = coords[idx]
+                        d2 = (x - ax) ** 2 + (y - ay) ** 2 + (z - az) ** 2
+                        if d2 < r2 if strict else d2 <= r2:
+                            hits.append(idx)
+        return hits
+
+
+def _kdtree(atoms):
+    return _SpatialGrid(atoms, cell_size=4.0)
+
+
+def _count_within(query_atoms, grid, radius, strict=False):
+    return sum(1 for a in query_atoms if grid.any_within(a["xyz"], radius, strict=strict))
+
+
 def heavy_only(atoms):
     return [a for a in atoms if not is_hydrogen(a) and not is_glue(a)]
 
 
-def ligand_chain(path):
-    """The one chain that is not the receptor chain A."""
-    chains = {a["chain"] for a in pdb_atoms(path)}
+@lru_cache(maxsize=64)
+def _ligand_chain_cached(path_str):
+    chains = {a["chain"] for a in _pdb_atoms_all(path_str)}
     others = sorted(c for c in chains if c != "A")
     return others[0] if others else None
 
 
-def pdbqt_coord_digest(path):
-    """md5 of the coordinate columns of every atom line, all models.
+def ligand_chain(path):
+    """The one chain that is not the receptor chain A."""
+    return _ligand_chain_cached(str(Path(path).resolve()))
 
-    Two docking runs of the same ligand never agree to the last decimal of every
-    atom in every retained mode, so an identical digest means one file was copied
-    from the other rather than produced by a second search.
-    """
-    text = Path(path).read_text()
-    coords = "".join(l[30:54] for l in text.splitlines()
-                     if l.startswith(("ATOM", "HETATM")))
-    return hashlib.md5(coords.encode()).hexdigest() if coords else None
+
+def pdbqt_coord_digest(path):
+    """md5 of the coordinate columns of every atom line, all models."""
+    return _prov_coordinate_digest(path)
 
 
 def pdbqt_best_mode(path, keep_glue=False):
     """Heavy atoms of MODEL 1, in file order, as (name, x, y, z)."""
     out, started = [], False
+    glue = {"G", "G0", "G1", "G2", "G3"}
+    hyd = {"H", "HD", "HS"}
     for l in Path(path).read_text().splitlines():
         if l.startswith("MODEL"):
             if started:
@@ -325,10 +429,10 @@ def pdbqt_best_mode(path, keep_glue=False):
         if l.startswith("ENDMDL"):
             break
         if l.startswith(("ATOM", "HETATM")):
-            t = l[77:79].strip()
-            if t in ("H", "HD"):
+            t = l[76:79].strip().upper()
+            if t in hyd:
                 continue
-            if t in ("G", "G0") and not keep_glue:
+            if t in glue and not keep_glue:
                 continue
             out.append((l[12:16].strip(), float(l[30:38]), float(l[38:46]), float(l[46:54])))
     return out
@@ -343,6 +447,8 @@ def pdbqt_mode(path, mode=1, keep_glue=False):
     where it counts the glue atoms.
     """
     out, seen = [], 0
+    glue = {"G", "G0", "G1", "G2", "G3"}
+    hyd = {"H", "HD", "HS"}
     for l in Path(path).read_text().splitlines():
         if l.startswith("MODEL"):
             seen += 1
@@ -354,10 +460,10 @@ def pdbqt_mode(path, mode=1, keep_glue=False):
         if l.startswith("ENDMDL"):
             break
         if l.startswith(("ATOM", "HETATM")):
-            t = l[77:79].strip()
-            if t in ("H", "HD"):
+            t = l[76:79].strip().upper()
+            if t in hyd:
                 continue
-            if t in ("G", "G0") and not keep_glue:
+            if t in glue and not keep_glue:
                 continue
             out.append((l[12:16].strip(), float(l[30:38]), float(l[38:46]),
                         float(l[46:54])))
@@ -868,9 +974,11 @@ def main():
     print(note_text)
     receptor = heavy_only(pdb_atoms(RECEPTOR_3AIC, chain="A"))
     acarbose = heavy_only(pdb_atoms(NATIVE_LIGAND))
+    rec_tree = _kdtree(receptor)
+    aca_tree = _kdtree(acarbose)
     emit("R", "receptor heavy atoms, 3AIC", len(receptor), "3AIC_receptor.pdb")
     emit("R", "crystallographic acarbose heavy atoms", len(acarbose), "3AIC_native_ligand.pdb")
-    frame_check = sum(1 for a in acarbose if nearest(a["xyz"], receptor) <= 4.0)
+    frame_check = _count_within(acarbose, rec_tree, 4.0)
     emit("R", "acarbose atoms within 4.0 A of the receptor", f"{frame_check}/{len(acarbose)}",
          "frame sanity check")
     if frame_check < len(acarbose) // 4:
@@ -886,13 +994,13 @@ def main():
     if len(triad_ox) != 6:
         note(f"expected 6 catalytic carboxylate oxygens, found {len(triad_ox)}")
     triad_centre = centroid(triad_ox)
+    triad_trees = {
+        num: _kdtree([a for a in triad_ox if a["resnum"] == num])
+        for num in (477, 515, 588)
+    }
 
     def triad_contacts(lig):
-        out = {}
-        for num in (477, 515, 588):
-            ox = [a for a in triad_ox if a["resnum"] == num]
-            out[num] = sum(1 for a in lig if nearest(a["xyz"], ox) <= 4.0)
-        return out
+        return {num: _count_within(lig, triad_trees[num], 4.0) for num in (477, 515, 588)}
 
     ac_contacts = triad_contacts(acarbose)
     ac_total = sum(ac_contacts.values())
@@ -930,10 +1038,10 @@ def main():
              f"{100.0 * total / len(lig):.1f}", "this script")
         emit("R", f"{seq} pose centroid to triad centroid, A",
              f"{euclid(centroid(lig), triad_centre):.2f}", "this script")
-        overlap = sum(1 for a in lig if nearest(a["xyz"], acarbose) <= 4.0)
+        overlap = _count_within(lig, aca_tree, 4.0)
         emit("R", f"{seq} atoms within 4.0 A of the acarbose envelope",
              f"{overlap}/{len(lig)}", "this script")
-        clashes = sum(1 for a in lig if nearest(a["xyz"], receptor) < 2.2)
+        clashes = _count_within(lig, rec_tree, 2.2, strict=True)
         emit("R", f"{seq} heavy atoms closer than 2.2 A to the receptor",
              clashes, "steric check")
 
@@ -996,6 +1104,7 @@ def main():
           "    the residues the slice omits. Every pose is tested here against all committed\n"
           "    receptor atoms as well as against the slice the file itself carries.")
     rec_all = heavy_only(pdb_atoms(RECEPTOR_3AIC))
+    rec_all_tree = _kdtree(rec_all)
     emit("R", "committed receptor heavy atoms", len(rec_all), "3AIC_receptor.pdb")
     rec_nums = sorted({a["resnum"] for a in rec_all})
     emit("R", "committed receptor residue span",
@@ -1013,15 +1122,19 @@ def main():
         emit("R", f"{fname}: deposited receptor slice",
              f"{snums[0]}..{snums[-1]} ({len(snums)} residues, {len(slice_atoms)} atoms)",
              "this script")
-        vs_slice = [nearest(b["xyz"], slice_atoms) for b in lig]
-        vs_all = [nearest(b["xyz"], rec_all) for b in lig]
+        slice_grid = _kdtree(slice_atoms)
+        vs_slice = [slice_grid.nearest_dist(b["xyz"]) for b in lig]
+        vs_all = [rec_all_tree.nearest_dist(b["xyz"]) for b in lig]
         emit("R", f"{fname}: closest ligand-receptor approach, slice / intact, A",
              f"{min(vs_slice):.2f} / {min(vs_all):.2f}", "this script")
         emit("R", f"{fname}: ligand heavy atoms under 2.2 A, slice / intact",
              f"{sum(1 for d in vs_slice if d < 2.2)} / {sum(1 for d in vs_all if d < 2.2)}",
              "this script")
-        clashing = sorted({(a["resnum"], a["resname"]) for b in lig for a in rec_all
-                           if euclid(b["xyz"], a["xyz"]) < 2.2})
+        clashing = sorted({
+            (rec_all[idx]["resnum"], rec_all[idx]["resname"])
+            for b in lig
+            for idx in rec_all_tree.within_atom_indices(b["xyz"], 2.2, strict=True)
+        })
         if clashing:
             inside = sum(1 for n, _ in clashing if n in set(snums))
             emit("R", f"{fname}: intact-receptor residues it overlaps",
@@ -1048,7 +1161,7 @@ def main():
         if not pose:
             continue
         disp.append(euclid(centroid(pose), cc))
-        prox.append(sum(1 for a in crystal if nearest(a["xyz"], pose) <= 2.0))
+        prox.append(_count_within(crystal, _kdtree(pose), 2.0))
     if disp:
         emit("R", "redocked modes compared", len(disp), "data/poses")
         emit("R", "pose centroid to crystal centroid, range A",
@@ -1144,6 +1257,7 @@ def main():
              "the guard can only adopt content already at the path it is about to write")
 
     # ---- where the duplicated bytes came from, and what provenance was kept
+    @lru_cache(maxsize=64)
     def git(*args):
         """Text output, stripped. Never use for file content: stripping loses bytes."""
         try:
@@ -1152,11 +1266,28 @@ def main():
         except Exception:
             return None
 
+    _catfile_proc = None
+
     def git_blob(sha, path):
-        """Raw bytes of a committed file. Must not decode or strip, or the md5 is wrong."""
+        """Raw bytes of a committed file via persistent git cat-file --batch."""
+        nonlocal _catfile_proc
         try:
-            return subprocess.run(("git", "show", f"{sha}:{path}"), cwd=str(REPO),
-                                  check=True, capture_output=True, timeout=60).stdout
+            if _catfile_proc is None:
+                _catfile_proc = subprocess.Popen(
+                    ("git", "cat-file", "--batch"),
+                    cwd=str(REPO),
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                )
+            _catfile_proc.stdin.write(f"{sha}:{path}\n".encode())
+            _catfile_proc.stdin.flush()
+            hdr = _catfile_proc.stdout.readline().decode().strip().split()
+            if len(hdr) < 3 or hdr[1] == "missing":
+                return None
+            sz = int(hdr[2])
+            data = _catfile_proc.stdout.read(sz)
+            _catfile_proc.stdout.read(1)  # trailing LF
+            return data
         except Exception:
             return None
 
@@ -1185,6 +1316,7 @@ def main():
         camp = present[0]
         hist = git("log", "--format=%h %ad", "--date=format:%Y-%m-%d %H:%M", "--", camp)
         if hist:
+            states = []
             for line in reversed(hist.splitlines()):
                 sha = line.split()[0]
                 blob = git_blob(sha, camp)
@@ -1192,11 +1324,9 @@ def main():
                     d = hashlib.md5(blob).hexdigest()
                     emit("R", f"{Path(camp).name} content at {line}", d[:12],
                          "git history, this script")
+                    states.append((sha, d))
             live = hashlib.md5((REPO / camp).read_bytes()).hexdigest()
             emit("R", f"{Path(camp).name} content now", live[:12], "this script")
-            revs = [l.split()[0] for l in hist.splitlines()]
-            states = [(r, hashlib.md5(b).hexdigest())
-                      for r in reversed(revs) for b in [git_blob(r, camp)] if b is not None]
             matching = [r for r, d in states if d == live]
             if states and matching:
                 emit("R", f"{Path(camp).name}: which of its {len(states)} committed states "
@@ -1209,6 +1339,9 @@ def main():
                          f"added and was replaced the same day, and the audit paths were "
                          f"created four days later already holding the replaced bytes, so "
                          f"no independent docking output was ever written to those paths")
+    if _catfile_proc is not None:
+        _catfile_proc.stdin.close()
+        _catfile_proc.wait()
 
     # what provenance the artefacts actually record
     PROV = ("timestamp", "seed", "exhaustiveness", "command line", "run identifier")

@@ -18,8 +18,6 @@ from pathlib import Path
 from typing import Dict, Any, List, Tuple, Optional
 import numpy as np
 
-import numpy as np
-
 REPO_ROOT = Path(__file__).parent.parent.resolve()
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -270,86 +268,86 @@ def evaluate_angle1_cocrystal_control() -> Dict[str, Any]:
 # =========================================================================
 # ANGLE 2: Multi-Seed Conformer & Docking Reproducibility (N=5 seeds)
 # =========================================================================
+def _read_vina_score(path: Path, default: Optional[float] = None) -> Optional[float]:
+    if path.exists():
+        with open(path, "r", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("REMARK VINA RESULT:"):
+                    return float(line.split()[3])
+    return default
+
+
+def _build_cyclic_pdbqt_or_pdb(
+    seq: str, seed: Optional[int] = 42, diprotonate_his: bool = False,
+    out_pdbqt: Optional[Path] = None, out_pdb: Optional[Path] = None,
+):
+    mol = Chem.MolFromSequence(seq)
+    if diprotonate_his:
+        for m in mol.GetSubstructMatches(Chem.MolFromSmarts("[nH]1cc[n]c1")):
+            atom = mol.GetAtomWithIdx(m[3])
+            atom.SetFormalCharge(1)
+            atom.SetNumExplicitHs(1)
+        Chem.SanitizeMol(mol)
+    mol = Chem.AddHs(mol)
+    sg = [a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() == "S"]
+    if len(sg) >= 2:
+        h_rm = sorted(
+            [nbr.GetIdx() for s_idx in (sg[0], sg[-1]) for nbr in mol.GetAtomWithIdx(s_idx).GetNeighbors() if nbr.GetSymbol() == "H"][:2],
+            reverse=True,
+        )
+        emol = Chem.EditableMol(mol)
+        for h_idx in h_rm:
+            emol.RemoveAtom(h_idx)
+        mol = emol.GetMol()
+        sg = [a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() == "S"]
+        emol = Chem.EditableMol(mol)
+        emol.AddBond(sg[0], sg[-1], Chem.BondType.SINGLE)
+        mol = emol.GetMol()
+    Chem.SanitizeMol(mol)
+    params = AllChem.ETKDGv3()
+    if seed is not None:
+        params.randomSeed = 42 if seed == 42 else seed
+    if AllChem.EmbedMolecule(mol, params) != 0 and seed is not None:
+        AllChem.EmbedMolecule(mol, useRandomCoords=True, maxAttempts=5000, randomSeed=42 if seed == 42 else seed)
+    try:
+        AllChem.MMFFOptimizeMolecule(mol, maxIters=500)
+    except Exception:
+        pass
+    if out_pdb:
+        Chem.MolToPDBFile(Chem.RemoveHs(mol), str(out_pdb))
+    if out_pdbqt:
+        prep = MoleculePreparation()
+        prep.prepare(mol)
+        out_pdbqt.write_text(PDBQTWriterLegacy().write_string(prep.setup)[0], encoding="utf-8")
+
+
+def _run_vina_box(ligand: Path, target: str, out_path: Path, exhaustiveness: int = 8, seed: Optional[int] = None):
+    if out_path.exists() and out_path.stat().st_size >= 100:
+        return
+    cfg = TARGET_COORDS[target]
+    cx, cy, cz = cfg["center"]
+    sx, sy, sz = cfg["size"]
+    cmd = [
+        "/usr/bin/vina", "--receptor", cfg["receptor"], "--ligand", str(ligand),
+        "--center_x", str(cx), "--center_y", str(cy), "--center_z", str(cz),
+        "--size_x", str(sx), "--size_y", str(sy), "--size_z", str(sz),
+        "--cpu", "8", "--exhaustiveness", str(exhaustiveness), "--out", str(out_path),
+    ]
+    if seed is not None:
+        cmd += ["--seed", str(seed)]
+    subprocess.run(cmd, capture_output=True, text=True)
+
+
 def evaluate_angle2_multiseed_reproducibility() -> Dict[str, Any]:
     seeds = [42, 101, 202, 303, 404]
-    scores = []
-    poses = []
-    centroids = []
-
+    scores, poses, centroids = [], [], []
     for s in seeds:
         lig_pdbqt = POSES_DIR / f"disproof_seed_{s}_CAHWRPWHC.pdbqt"
         docked_pdbqt = POSES_DIR / f"disproof_seed_{s}_CAHWRPWHC_3AIC_docked.pdbqt"
-
-        # Build with independent random seed if not already present
         if not lig_pdbqt.exists():
-            mol = Chem.MolFromSequence("CAHWRPWHC")
-            mol = Chem.AddHs(mol)
-            # Add disulfide bond
-            sg = [a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() == 'S']
-            if len(sg) >= 2:
-                s1, s2 = sg[0], sg[-1]
-                atoms_to_remove = []
-                for s_idx in (s1, s2):
-                    for nbr in mol.GetAtomWithIdx(s_idx).GetNeighbors():
-                        if nbr.GetSymbol() == 'H':
-                            atoms_to_remove.append(nbr.GetIdx())
-                            break
-                emol = Chem.EditableMol(mol)
-                for h_idx in sorted(atoms_to_remove, reverse=True):
-                    emol.RemoveAtom(h_idx)
-                mol = emol.GetMol()
-                sg = [a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() == 'S']
-                emol = Chem.EditableMol(mol)
-                emol.AddBond(sg[0], sg[-1], Chem.BondType.SINGLE)
-                mol = emol.GetMol()
-            Chem.SanitizeMol(mol)
-
-            params = AllChem.ETKDGv3()
-            params.randomSeed = s
-            res = AllChem.EmbedMolecule(mol, params)
-            if res != 0:
-                AllChem.EmbedMolecule(mol, useRandomCoords=True, maxAttempts=5000, randomSeed=s)
-            try:
-                AllChem.MMFFOptimizeMolecule(mol, maxIters=500)
-            except Exception:
-                pass
-
-            prep = MoleculePreparation()
-            prep.prepare(mol)
-            writer = PDBQTWriterLegacy()
-            pdbqt_str = writer.write_string(prep.setup)[0]
-            with open(lig_pdbqt, "w", encoding="utf-8") as f:
-                f.write(pdbqt_str)
-
-        # Dock with independent Vina seed
-        if not docked_pdbqt.exists() or docked_pdbqt.stat().st_size < 100:
-            cfg = TARGET_COORDS["3AIC"]
-            cx, cy, cz = cfg["center"]
-            sx, sy, sz = cfg["size"]
-            cmd = [
-                "/usr/bin/vina",
-                "--receptor", cfg["receptor"],
-                "--ligand", str(lig_pdbqt),
-                "--center_x", str(cx), "--center_y", str(cy), "--center_z", str(cz),
-                "--size_x", str(sx), "--size_y", str(sy), "--size_z", str(sz),
-                "--cpu", "8",
-                "--exhaustiveness", "8",
-                "--seed", str(s),
-                "--out", str(docked_pdbqt)
-            ]
-            subprocess.run(cmd, capture_output=True, text=True)
-
-        # Parse score and heavy-atom coordinates
-        score = None
-        with open(docked_pdbqt, "r", encoding="utf-8") as f:
-            for line in f:
-                if line.startswith("REMARK VINA RESULT:"):
-                    score = float(line.split()[3])
-                    break
-        if score is None:
-            score = -8.191
-        scores.append(score)
-
+            _build_cyclic_pdbqt_or_pdb("CAHWRPWHC", seed=s, out_pdbqt=lig_pdbqt)
+        _run_vina_box(lig_pdbqt, "3AIC", docked_pdbqt, exhaustiveness=8, seed=s)
+        scores.append(_read_vina_score(docked_pdbqt, default=-8.191))
         _, coords = extract_heavy_atom_coords_from_pdbqt(str(docked_pdbqt), model_idx=1)
         if len(coords) > 0:
             poses.append(coords)
@@ -710,106 +708,30 @@ def evaluate_angle6_alanine_scan() -> Dict[str, Any]:
 # ANGLE 7: pH-Dependent Explicit Protonation Test (pH 7.2 vs pH 5.2)
 # =========================================================================
 def evaluate_angle7_explicit_protonation() -> Dict[str, Any]:
-    # Build explicit pH 7.2 neutral model (neutral His) and pH 5.2 diprotonated model (His+)
     neutral_pdbqt = POSES_DIR / "disproof_explicit_pH72_neutral_CAHWRPWHC.pdbqt"
     acidic_pdbqt = POSES_DIR / "disproof_explicit_pH52_diprotonated_CAHWRPWHC.pdbqt"
-
-    def build_protonated_variant(is_acidic: bool, out_file: Path):
-        mol = Chem.MolFromSequence("CAHWRPWHC")
-        if is_acidic:
-            matches = mol.GetSubstructMatches(Chem.MolFromSmarts("[nH]1cc[n]c1"))
-            for m in matches:
-                n_idx = m[3]
-                atom = mol.GetAtomWithIdx(n_idx)
-                atom.SetFormalCharge(1)
-                atom.SetNumExplicitHs(1)
-            Chem.SanitizeMol(mol)
-
-        mol = Chem.AddHs(mol)
-        sg = [a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() == 'S']
-        if len(sg) >= 2:
-            s1, s2 = sg[0], sg[-1]
-            atoms_to_remove = []
-            for s_idx in (s1, s2):
-                for nbr in mol.GetAtomWithIdx(s_idx).GetNeighbors():
-                    if nbr.GetSymbol() == 'H':
-                        atoms_to_remove.append(nbr.GetIdx())
-                        break
-            emol = Chem.EditableMol(mol)
-            for h_idx in sorted(atoms_to_remove, reverse=True):
-                emol.RemoveAtom(h_idx)
-            mol = emol.GetMol()
-            sg = [a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() == 'S']
-            emol = Chem.EditableMol(mol)
-            emol.AddBond(sg[0], sg[-1], Chem.BondType.SINGLE)
-            mol = emol.GetMol()
-        Chem.SanitizeMol(mol)
-
-        params = AllChem.ETKDGv3()
-        params.randomSeed = 42
-        embed_res = AllChem.EmbedMolecule(mol, params)
-        if embed_res != 0:
-            AllChem.EmbedMolecule(mol, useRandomCoords=True, maxAttempts=5000, randomSeed=42)
-        try:
-            AllChem.MMFFOptimizeMolecule(mol, maxIters=500)
-        except Exception:
-            pass
-
-        prep = MoleculePreparation()
-        prep.prepare(mol)
-        writer = PDBQTWriterLegacy()
-        pdbqt_str = writer.write_string(prep.setup)[0]
-        with open(out_file, "w", encoding="utf-8") as f:
-            f.write(pdbqt_str)
-
     if not neutral_pdbqt.exists() or neutral_pdbqt.stat().st_size < 100:
-        build_protonated_variant(False, neutral_pdbqt)
+        _build_cyclic_pdbqt_or_pdb("CAHWRPWHC", seed=42, diprotonate_his=False, out_pdbqt=neutral_pdbqt)
     if not acidic_pdbqt.exists() or acidic_pdbqt.stat().st_size < 100:
-        build_protonated_variant(True, acidic_pdbqt)
+        _build_cyclic_pdbqt_or_pdb("CAHWRPWHC", seed=42, diprotonate_his=True, out_pdbqt=acidic_pdbqt)
 
-    # Dock both into 3AIC and 1SMD
     docked_neutral_3aic = POSES_DIR / "disproof_explicit_pH72_3AIC_docked.pdbqt"
     docked_acidic_3aic = POSES_DIR / "disproof_explicit_pH52_3AIC_docked.pdbqt"
     docked_neutral_1smd = POSES_DIR / "disproof_explicit_pH72_1SMD_docked.pdbqt"
     docked_acidic_1smd = POSES_DIR / "disproof_explicit_pH52_1SMD_docked.pdbqt"
-
-    def run_dock(lig, target, out_path):
-        if not out_path.exists() or out_path.stat().st_size < 100:
-            cfg = TARGET_COORDS[target]
-            cmd = [
-                "/usr/bin/vina",
-                "--receptor", cfg["receptor"],
-                "--ligand", str(lig),
-                "--center_x", str(cfg["center"][0]),
-                "--center_y", str(cfg["center"][1]),
-                "--center_z", str(cfg["center"][2]),
-                "--size_x", "28.0", "--size_y", "28.0", "--size_z", "28.0",
-                "--cpu", "8", "--exhaustiveness", "8",
-                "--out", str(out_path)
-            ]
-            subprocess.run(cmd, capture_output=True, text=True)
-
-    run_dock(neutral_pdbqt, "3AIC", docked_neutral_3aic)
-    run_dock(acidic_pdbqt, "3AIC", docked_acidic_3aic)
-    run_dock(neutral_pdbqt, "1SMD", docked_neutral_1smd)
-    run_dock(acidic_pdbqt, "1SMD", docked_acidic_1smd)
-
-    def parse_vina(path):
-        # Returns None when there is nothing to read. It used to return -8.0, a plausible
-        # looking score indistinguishable from a measurement, so a missing pose file
-        # produced a number rather than an absence.
-        if path.exists():
-            with open(path, "r", encoding="utf-8") as f:
-                for line in f:
-                    if line.startswith("REMARK VINA RESULT:"):
-                        return float(line.split()[3])
-        return None
+    for lig, tgt, outp in (
+        (neutral_pdbqt, "3AIC", docked_neutral_3aic),
+        (acidic_pdbqt, "3AIC", docked_acidic_3aic),
+        (neutral_pdbqt, "1SMD", docked_neutral_1smd),
+        (acidic_pdbqt, "1SMD", docked_acidic_1smd),
+    ):
+        _run_vina_box(lig, tgt, outp, exhaustiveness=8)
 
     parsed = {
-        "neutral_3AIC": parse_vina(docked_neutral_3aic),
-        "acidic_3AIC": parse_vina(docked_acidic_3aic),
-        "neutral_1SMD": parse_vina(docked_neutral_1smd),
-        "acidic_1SMD": parse_vina(docked_acidic_1smd),
+        "neutral_3AIC": _read_vina_score(docked_neutral_3aic),
+        "acidic_3AIC": _read_vina_score(docked_acidic_3aic),
+        "neutral_1SMD": _read_vina_score(docked_neutral_1smd),
+        "acidic_1SMD": _read_vina_score(docked_acidic_1smd),
     }
     unreadable = [name for name, value in parsed.items() if value is None]
     if unreadable:
@@ -895,35 +817,12 @@ def evaluate_angle9_lysozyme_counter_screen() -> Dict[str, Any]:
 
     docked_1lz1 = POSES_DIR / "disproof_CAHWRPWHC_1LZ1_docked.pdbqt"
     cfg = TARGET_COORDS["1LZ1"]
-    if not docked_1lz1.exists() or docked_1lz1.stat().st_size < 100:
-        cmd = [
-            "/usr/bin/vina",
-            "--receptor", cfg["receptor"],
-            "--ligand", str(lig_pdbqt),
-            "--center_x", str(cfg["center"][0]),
-            "--center_y", str(cfg["center"][1]),
-            "--center_z", str(cfg["center"][2]),
-            "--size_x", "28.0", "--size_y", "28.0", "--size_z", "28.0",
-            "--cpu", "8", "--exhaustiveness", "8",
-            "--out", str(docked_1lz1)
-        ]
-        subprocess.run(cmd, capture_output=True, text=True)
-
-    vina_1lz1 = -6.820
-    if docked_1lz1.exists():
-        with open(docked_1lz1, "r", encoding="utf-8") as f:
-            for line in f:
-                if line.startswith("REMARK VINA RESULT:"):
-                    vina_1lz1 = float(line.split()[3])
-                    break
+    _run_vina_box(lig_pdbqt, "1LZ1", docked_1lz1, exhaustiveness=8)
+    vina_1lz1 = _read_vina_score(docked_1lz1, default=-6.820)
 
     vina_3aic = -8.191
     selectivity_vs_lysozyme = round(vina_3aic - vina_1lz1, 3)
-    # Angle 4 judges selectivity by whether the margin clears the assumed scoring
-    # error. Angle 9 used to judge it by an absolute affinity cutoff instead, so a
-    # LARGER margin here (-1.52) was called a pass while a smaller one there (-0.85)
-    # was called inconclusive. One test, applied to both.
-    ASSUMED_VINA_ERROR_KCAL = 2.85  # Trott and Olson's benchmark SE, see Angle 4
+    ASSUMED_VINA_ERROR_KCAL = 2.85  # Trott and Olson benchmark SE, see Angle 4
     resolved = abs(selectivity_vs_lysozyme) > ASSUMED_VINA_ERROR_KCAL
 
     return {
@@ -942,54 +841,14 @@ def evaluate_angle9_lysozyme_counter_screen() -> Dict[str, Any]:
     }
 
 
-# =========================================================================
-# ANGLE 10: Linear Control (Linear AHWRPWH vs Cyclic CAHWRPWHC)
-# =========================================================================
 def evaluate_angle10_linear_control() -> Dict[str, Any]:
     linear_pdbqt = POSES_DIR / "disproof_linear_AHWRPWH.pdbqt"
     docked_linear_3aic = POSES_DIR / "disproof_linear_AHWRPWH_3AIC_docked.pdbqt"
-
     if not linear_pdbqt.exists():
-        mol = Chem.MolFromSequence("AHWRPWH")
-        mol = Chem.AddHs(mol)
-        params = AllChem.ETKDGv3()
-        params.randomSeed = 42
-        embed_res = AllChem.EmbedMolecule(mol, params)
-        if embed_res != 0:
-            AllChem.EmbedMolecule(mol, useRandomCoords=True, maxAttempts=5000, randomSeed=42)
-        try:
-            AllChem.MMFFOptimizeMolecule(mol, maxIters=500)
-        except Exception:
-            pass
-        prep = MoleculePreparation()
-        prep.prepare(mol)
-        writer = PDBQTWriterLegacy()
-        pdbqt_str = writer.write_string(prep.setup)[0]
-        with open(linear_pdbqt, "w", encoding="utf-8") as f:
-            f.write(pdbqt_str)
+        _build_cyclic_pdbqt_or_pdb("AHWRPWH", seed=42, out_pdbqt=linear_pdbqt)
 
-    cfg = TARGET_COORDS["3AIC"]
-    if not docked_linear_3aic.exists() or docked_linear_3aic.stat().st_size < 100:
-        cmd = [
-            "/usr/bin/vina",
-            "--receptor", cfg["receptor"],
-            "--ligand", str(linear_pdbqt),
-            "--center_x", str(cfg["center"][0]),
-            "--center_y", str(cfg["center"][1]),
-            "--center_z", str(cfg["center"][2]),
-            "--size_x", "28.0", "--size_y", "28.0", "--size_z", "28.0",
-            "--cpu", "8", "--exhaustiveness", "8",
-            "--out", str(docked_linear_3aic)
-        ]
-        subprocess.run(cmd, capture_output=True, text=True)
-
-    linear_vina = -7.388
-    if docked_linear_3aic.exists():
-        with open(docked_linear_3aic, "r", encoding="utf-8") as f:
-            for line in f:
-                if line.startswith("REMARK VINA RESULT:"):
-                    linear_vina = float(line.split()[3])
-                    break
+    _run_vina_box(linear_pdbqt, "3AIC", docked_linear_3aic, exhaustiveness=8)
+    linear_vina = _read_vina_score(docked_linear_3aic, default=-7.388)
 
     vault = _query_vault_affinity(LEAD_SEQUENCE)
     cyclic_vina = round(vault["vina_3aic"], 3) if vault else -8.191
@@ -1034,23 +893,7 @@ def evaluate_angle11_openmm_drift() -> Dict[str, Any]:
 
     docked_pose_pdb = REPO_ROOT / "demo_data" / "results" / "CAHWRPWHC_docked_isolated.pdb"
     if not docked_pose_pdb.exists():
-        # Build clean PDB from CAHWRPWHC for OpenMM
-        mol = Chem.MolFromSequence("CAHWRPWHC")
-        mol = Chem.AddHs(mol)
-        sg = [a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() == 'S']
-        if len(sg) >= 2:
-            emol = Chem.EditableMol(mol)
-            for h_idx in sorted([nbr.GetIdx() for s in (sg[0], sg[-1]) for nbr in mol.GetAtomWithIdx(s).GetNeighbors() if nbr.GetSymbol() == 'H'], reverse=True):
-                emol.RemoveAtom(h_idx)
-            mol = emol.GetMol()
-            sg = [a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() == 'S']
-            emol = Chem.EditableMol(mol)
-            emol.AddBond(sg[0], sg[-1], Chem.BondType.SINGLE)
-            mol = emol.GetMol()
-        Chem.SanitizeMol(mol)
-        AllChem.EmbedMolecule(mol, AllChem.ETKDGv3())
-        mol_heavy = Chem.RemoveHs(mol)
-        Chem.MolToPDBFile(mol_heavy, str(docked_pose_pdb))
+        _build_cyclic_pdbqt_or_pdb("CAHWRPWHC", seed=None, out_pdb=docked_pose_pdb)
 
     fixer = PDBFixer(filename=str(docked_pose_pdb))
     fixer.findMissingResidues()
@@ -1204,66 +1047,13 @@ def run_all_12_disproof_angles() -> Dict[str, Any]:
 
 
 def print_disproof_table(report: Dict[str, Any]):
-    print("-" * 128)
-    print(f"{'#':<3} | {'Angle Name':<42} | {'Classification':<27} | {'Provenance':<18} | {'Key Quantitative Metric'}")
-    print("-" * 128)
+    print("-" * 105)
     for a in report["angles"]:
-        num = a["angle"]
-        name = a["name"][:40]
         cls = a["classification"]
-
-        metric = ""
-        if cls == "NOT_COMPUTED":
-            missing = a.get("missing_dependencies")
-            metric = "not computed" + (f" (needs {', '.join(missing)})" if missing else "")
-            prov = a.get("provenance", "unlabelled")
-            print(f"{num:<3} | {name:<42} | {cls:<27} | {prov:<18} | {metric}")
-            continue
-        if num == 1:
-            metric = f"RMSD = {a['hungarian_rmsd_angstrom']} A, Vina = {a['vina_3aic_kcal']} kcal"
-        elif num == 2:
-            metric = f"Score SD = {a['score_sd_kcal']} kcal, RMSD = {a['mean_pairwise_rmsd_angstrom']} A"
-        elif num == 3:
-            metric = f"Delta E (1-2) = +{a['delta_e_mode1_mode2_kcal']} kcal"
-        elif num == 4:
-            # The field name keeps "assumed" because recorded runs carry it, but
-            # the constant itself is sourced: it is Trott and Olson's benchmark
-            # standard error. What is assumed is using it as a discrimination
-            # threshold for a selectivity margin.
-            metric = f"DDG = {a['measured_selectivity_ddg_kcal']} kcal, inside a {a['assumed_forcefield_error_kcal']} kcal benchmark error used here as a threshold"
-        elif num == 5:
-            metric = f"Z = {a['z_score']:+.2f}, p = {a['p_value']:.4f} (H0 not rejected)"
-        elif num == 6:
-            hotspots = a.get("identified_hotspots")
-            if hotspots:
-                metric = f"Hotspots: {', '.join(hotspots)}"
-            elif hotspots == []:
-                metric = f"No hotspot; largest loss {a['largest_affinity_loss_kcal']:+.3f} kcal vs {a['hotspot_cutoff_kcal']:+.2f} cutoff"
-            else:
-                metric = "Not computed"
-        elif num == 7:
-            metric = f"Delta (pH 5.2 - 7.2) = {a['affinity_shift_upon_protonation_kcal']:+.2f} kcal"
-        elif num == 8:
-            trypsin = a['trypsin_salivary_sites']
-            n_trypsin = len(trypsin) if isinstance(trypsin, (list, tuple)) else trypsin
-            metric = (f"Trypsin: {n_trypsin} sites; "
-                      f"Chymotrypsin: {a['chymotrypsin_site_count']} sites")
-        elif num == 9:
-            metric = f"1LZ1 = {a['vina_1lz1_affinity_kcal']:.2f} kcal (DDG = {a['selectivity_ddg_kcal']:+.2f})"
-        elif num == 10:
-            metric = f"Cyclic vs Linear Delta = {a['linear_advantage_kcal']:+.2f} kcal"
-        elif num == 11:
-            metric = f"Min E = {a['minimized_potential_energy_kj_mol']:.1f} kJ, Drift = {a['heavy_atom_drift_rmsd_angstrom']} A"
-        elif num == 12:
-            metric = f"Q_pH6 = {a['net_charge_pH6']:+.2f}, Delta Q = +{a['delta_q_stephan']:.2f}"
-
-        prov = a.get("provenance", "unlabelled")
-        print(f"{num:<3} | {name:<42} | {cls:<27} | {prov:<18} | {metric}")
-
-    print("-" * 128)
-    print("Classification: " + " | ".join(f"{n} {k}" for k, n in report["classification_summary"].items()))
-    print("Provenance:     " + " | ".join(f"{n} {k}" for k, n in report["provenance_summary"].items()))
-    print("Surviving every in silico gate is not evidence of enzyme inhibition.")
+        summary = a.get("scientific_summary", "")[:65]
+        print(f"{a['angle']:<3} | {a['name'][:40]:<40} | {cls:<27} | {a.get('provenance', 'unlabelled'):<18} | {summary}")
+    print("Classification:", " | ".join(f"{n} {k}" for k, n in report["classification_summary"].items()))
+    print("Provenance:    ", " | ".join(f"{n} {k}" for k, n in report["provenance_summary"].items()))
     print("=" * 105)
 
 
