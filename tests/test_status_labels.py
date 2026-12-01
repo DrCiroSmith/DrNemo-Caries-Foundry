@@ -518,3 +518,76 @@ def test_the_benchmark_sheet_does_not_advertise_mmff94_as_a_component():
         "without saying the outcome is unrecorded")
     assert "MMFF94 attempted" in text, (
         "FALSIFICATION_BENCHMARK.md no longer says MMFF94 is only attempted")
+
+
+def _page_pane_tally():
+    """The tally in the disproof pane's own header, as one string."""
+    m = re.search(r'<span class="pane-meta">([^<]*)</span>', PAGE.read_text())
+    assert m, "the disproof pane no longer carries a pane-meta tally"
+    return m.group(1)
+
+
+# How the page groups the README's labels. The page says "3 Negative" where the
+# README names its three negative outcomes separately, which is a presentation
+# choice and not a disagreement, so the grouping is written out here and the
+# counts are still taken off the README table. Nothing in this map is a count.
+PAGE_GROUPS = {
+    "Inconclusive": ("INCONCLUSIVE_WITHIN_NOISE",),
+    "At Risk": ("AT_RISK",),
+    "Negative": ("CALIBRATION_FAILED", "NO_HOTSPOT_IDENTIFIED",
+                 "SCORE_REPRODUCIBLE_POSE_NOT"),
+    "Composition Arithmetic Only": ("COMPOSITION_ARITHMETIC_ONLY",),
+    "Not Computed": ("NOT_COMPUTED",),
+}
+
+
+def test_the_pages_pane_tally_counts_match_the_readme_table():
+    """The README's verdict is guarded against its own table and the page's was not.
+
+    The pane header is the first thing a reader of that tab sees, and it said
+    "1 Passed" while the verdict twenty lines below it in the same pane said
+    "no passes" and explained that the count had been corrected. Both numbers
+    are now counted off the README table, which is the surface with the
+    recompute command on it, so neither can drift from it on its own. This
+    asserts the counts and not the wording: a reworded header passes as long as
+    its numbers are the table's.
+    """
+    labels = readme_labels()
+    assert sorted(labels) == list(range(1, 13))
+    tally = _page_pane_tally()
+
+    for group, members in sorted(PAGE_GROUPS.items()):
+        n = sum(1 for label in labels.values() if label in members)
+        if n == 0:
+            continue
+        assert re.search(rf"(?<!\d){n}\s+{re.escape(group)}\b", tally), (
+            f"the README table carries {n} x {group} but the pane tally does "
+            f"not say {n} {group}: {tally!r}")
+
+    stated = [int(x) for x in re.findall(r"(\d+)\s+[A-Z]", tally)]
+    assert sum(stated) == 12, (
+        f"the pane tally's own numbers sum to {sum(stated)} and not to the "
+        f"twelve angles: {tally!r}")
+
+    unknown = set(labels.values()) - {m for ms in PAGE_GROUPS.values() for m in ms}
+    assert not unknown or unknown == {"PASSED_IN_SILICO"}, (
+        f"the README table carries labels this test does not know how to group: "
+        f"{sorted(unknown)}. Add them to PAGE_GROUPS rather than deleting this test.")
+
+
+def test_the_pages_pane_tally_claims_no_pass_while_the_table_has_none():
+    """A count of passes is the one number a reader carries away from the tab."""
+    labels = readme_labels()
+    passes = sum(1 for label in labels.values() if label == "PASSED_IN_SILICO")
+    tally = _page_pane_tally()
+    if passes:
+        assert re.search(rf"(?<!\d){passes}\s+Passed\b", tally), (
+            f"the README table carries {passes} pass(es) and the pane tally "
+            f"does not say so: {tally!r}")
+        return
+    assert not re.search(r"(?<!\d)[1-9]\d*\s+Passed\b", tally), (
+        "the pane tally states a number of passes while the README table "
+        f"carries none: {tally!r}")
+    assert re.search(r"[Nn]o passes", tally), (
+        "the table carries no pass, so the pane tally has to say so outright "
+        f"rather than leaving the reader to count: {tally!r}")
