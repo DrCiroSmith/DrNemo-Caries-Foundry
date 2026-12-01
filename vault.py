@@ -90,32 +90,59 @@ class ContenderVault:
             rows = conn.execute(sql, params).fetchall()
         return [dict(r) for r in rows]
 
+    def _contenders_table_sql(self, table_name: str = "contenders") -> str:
+        return f"""
+            CREATE TABLE IF NOT EXISTS {table_name} (
+                contender_id TEXT PRIMARY KEY,
+                sequence TEXT NOT NULL,
+                generation INTEGER NOT NULL,
+                heavy_atoms INTEGER NOT NULL,
+                vina_3aic_kcal REAL NOT NULL,
+                vinardo_3aic_kcal REAL NOT NULL,
+                ligand_efficiency REAL NOT NULL,
+                vina_1smd_kcal REAL NOT NULL,
+                selectivity_ddg REAL NOT NULL,
+                openmm_relaxed_kj REAL,
+                ss_bond_angstrom REAL NOT NULL,
+                q_ph72 REAL NOT NULL,
+                q_ph60 REAL NOT NULL,
+                q_ph52 REAL NOT NULL,
+                delta_q_stephan REAL NOT NULL,
+                protease_sites INTEGER NOT NULL,
+                pareto_rank INTEGER NOT NULL,
+                falsification_status TEXT NOT NULL,
+                pose_sha256 TEXT NOT NULL,
+                evaluated_at_utc TEXT NOT NULL
+            );
+        """
+
+    def _create_contenders_indexes(self, conn: sqlite3.Connection):
+        conn.executescript("""
+            CREATE INDEX IF NOT EXISTS idx_status ON contenders(falsification_status);
+            CREATE INDEX IF NOT EXISTS idx_vina ON contenders(vina_3aic_kcal);
+            CREATE INDEX IF NOT EXISTS idx_rank ON contenders(pareto_rank);
+            CREATE INDEX IF NOT EXISTS idx_sequence ON contenders(sequence);
+        """)
+
+    def _migrate_openmm_nullable(self, conn: sqlite3.Connection) -> bool:
+        """Upgrade legacy contenders tables where openmm_relaxed_kj had NOT NULL."""
+        cols = conn.execute("PRAGMA table_info(contenders)").fetchall()
+        needs_migration = any(c[1] == "openmm_relaxed_kj" and c[3] == 1 for c in cols)
+        if not needs_migration:
+            return False
+        col_list = ", ".join(CONTENDER_FIELDS)
+        conn.execute("DROP TABLE IF EXISTS contenders_migrated")
+        conn.execute(self._contenders_table_sql("contenders_migrated"))
+        conn.execute(f"INSERT INTO contenders_migrated ({col_list}) SELECT {col_list} FROM contenders")
+        conn.execute("DROP TABLE contenders")
+        conn.execute("ALTER TABLE contenders_migrated RENAME TO contenders")
+        self._create_contenders_indexes(conn)
+        return True
+
     def _init_db(self):
         """Initialize the SQLite schema with the 20 canonical fields and priority queue."""
         with self._connect() as conn:
-            conn.executescript("""
-                CREATE TABLE IF NOT EXISTS contenders (
-                    contender_id TEXT PRIMARY KEY,
-                    sequence TEXT NOT NULL,
-                    generation INTEGER NOT NULL,
-                    heavy_atoms INTEGER NOT NULL,
-                    vina_3aic_kcal REAL NOT NULL,
-                    vinardo_3aic_kcal REAL NOT NULL,
-                    ligand_efficiency REAL NOT NULL,
-                    vina_1smd_kcal REAL NOT NULL,
-                    selectivity_ddg REAL NOT NULL,
-                    openmm_relaxed_kj REAL NOT NULL,
-                    ss_bond_angstrom REAL NOT NULL,
-                    q_ph72 REAL NOT NULL,
-                    q_ph60 REAL NOT NULL,
-                    q_ph52 REAL NOT NULL,
-                    delta_q_stephan REAL NOT NULL,
-                    protease_sites INTEGER NOT NULL,
-                    pareto_rank INTEGER NOT NULL,
-                    falsification_status TEXT NOT NULL,
-                    pose_sha256 TEXT NOT NULL,
-                    evaluated_at_utc TEXT NOT NULL
-                );
+            conn.executescript(self._contenders_table_sql("contenders") + """
                 CREATE INDEX IF NOT EXISTS idx_status ON contenders(falsification_status);
                 CREATE INDEX IF NOT EXISTS idx_vina ON contenders(vina_3aic_kcal);
                 CREATE INDEX IF NOT EXISTS idx_rank ON contenders(pareto_rank);
@@ -162,18 +189,21 @@ class ContenderVault:
                 if inf_field in ("generation", "heavy_atoms", "protease_sites") and iv < 0:
                     invalid_core = True
 
-        # Optional openmm_relaxed_kj may be None when minimization fails; coerce to 0.0 without failing gate.
+        # Optional openmm_relaxed_kj preserves None as SQL NULL when minimization was not run/failed,
+        # while strictly rejecting NaN/Inf floats and non-numeric values rather than fabricating 0.0.
         om = rec.get("openmm_relaxed_kj")
         if isinstance(om, bool):
             raise ValueError("Boolean is invalid for openmm_relaxed_kj")
         if om is None:
-            rec["openmm_relaxed_kj"] = 0.0
+            rec["openmm_relaxed_kj"] = None
         else:
             try:
                 omf = float(om)
             except (TypeError, ValueError) as exc:
                 raise ValueError(f"Invalid value for openmm_relaxed_kj: {om!r}") from exc
-            rec["openmm_relaxed_kj"] = omf if math.isfinite(omf) else 0.0
+            if not math.isfinite(omf):
+                raise ValueError(f"Non-finite value for openmm_relaxed_kj: {om!r}")
+            rec["openmm_relaxed_kj"] = omf
 
         # Core numeric gate fields: reject non-numeric strings, map NaN/Inf/None to 0.0 + failed status.
         ss_raw = rec.get("ss_bond_angstrom")
@@ -212,12 +242,18 @@ class ContenderVault:
 
         row = [rec.get(f) for f in CONTENDER_FIELDS]
         placeholders = ", ".join(["?"] * len(CONTENDER_FIELDS))
+        insert_sql = (
+            f"INSERT OR REPLACE INTO contenders ({', '.join(CONTENDER_FIELDS)}) "
+            f"VALUES ({placeholders})"
+        )
         with self._connect() as conn:
-            conn.execute(
-                f"INSERT OR REPLACE INTO contenders ({', '.join(CONTENDER_FIELDS)}) "
-                f"VALUES ({placeholders})",
-                row,
-            )
+            try:
+                conn.execute(insert_sql, row)
+            except sqlite3.IntegrityError:
+                if rec["openmm_relaxed_kj"] is None and self._migrate_openmm_nullable(conn):
+                    conn.execute(insert_sql, row)
+                else:
+                    raise
 
         file_exists = self.ledger_csv.exists() and self.ledger_csv.stat().st_size > 0
         with open(self.ledger_csv, "a", newline="", encoding="utf-8") as f:

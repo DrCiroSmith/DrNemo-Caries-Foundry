@@ -480,11 +480,17 @@ def test_redteam_regressions_edge_cases(tmp_path):
     base_snapshot = dict(base)
     v.add_contender(base)
     assert base == base_snapshot  # add_contender does not mutate caller dict
-    assert v.get_contender("rt_ok")["falsification_status"] == "CORROBORATED"
+    saved_ok = v.get_contender("rt_ok")
+    assert saved_ok["falsification_status"] == "CORROBORATED"
+    assert saved_ok["openmm_relaxed_kj"] is None
 
     nan_int = dict(base, contender_id="rt_nan_gen", generation=float("nan"))
     v.add_contender(nan_int)
     assert v.get_contender("rt_nan_gen")["falsification_status"] == "EVALUATION_ERROR"
+
+    for bad_om in (float("nan"), float("inf"), float("-inf"), True, "bad"):
+        with pytest.raises(ValueError):
+            v.add_contender(dict(base, contender_id="rt_bad_om", openmm_relaxed_kj=bad_om))
 
     with pytest.raises(ValueError):
         v.add_contender(dict(base, contender_id="rt_bad_str", vina_3aic_kcal="bad"))
@@ -528,3 +534,54 @@ def test_redteam_regressions_edge_cases(tmp_path):
     assert bad_fe["is_viable"] is False and bad_fe["ph_switch_active"] is False
     bad_orch = go.evaluate_solubility_node({"contenders": [{"sequence": "CAHX", "generation": 1}]})["contenders"][0]
     assert bad_orch["falsification_status"] == "EVALUATION_ERROR"
+
+
+@settings(max_examples=500, deadline=None)
+@given(
+    om_val=st.one_of(
+        st.none(),
+        st.just(float("nan")),
+        st.just(float("inf")),
+        st.just(float("-inf")),
+        st.floats(-5000.0, 5000.0),
+    ),
+    use_legacy_notnull=st.booleans(),
+)
+@example(om_val=None, use_legacy_notnull=True)
+@example(om_val=float("nan"), use_legacy_notnull=False)
+def test_prop_vault_openmm_null_and_nonfinite(tmp_path_factory, om_val, use_legacy_notnull):
+    import sqlite3
+
+    d = tmp_path_factory.mktemp("vault_om")
+    db_path = d / "legacy.sqlite"
+    if use_legacy_notnull:
+        # Pre-seed legacy schema with NOT NULL on openmm_relaxed_kj to test safe migration
+        with sqlite3.connect(db_path) as conn:
+            conn.executescript(
+                ContenderVault(d / "dummy.sqlite")._contenders_table_sql("contenders").replace(
+                    "openmm_relaxed_kj REAL,", "openmm_relaxed_kj REAL NOT NULL,"
+                )
+            )
+    v = ContenderVault(db_path=db_path, ledger_csv=d / "legacy.csv")
+    row = {
+        "contender_id": "om_c1", "sequence": "CAHWRPWHC", "generation": 1, "heavy_atoms": 84,
+        "vina_3aic_kcal": -8.1, "vinardo_3aic_kcal": -5.0, "ligand_efficiency": 0.1,
+        "vina_1smd_kcal": -7.2, "selectivity_ddg": -0.9, "openmm_relaxed_kj": om_val,
+        "ss_bond_angstrom": 2.05, "q_ph72": 0.4, "q_ph60": 2.0, "q_ph52": 2.1,
+        "delta_q_stephan": 1.6, "protease_sites": 0, "pareto_rank": 1,
+        "falsification_status": "CORROBORATED", "pose_sha256": "abc",
+    }
+    if om_val is None:
+        v.add_contender(row)
+        saved = v.get_contender("om_c1")
+        assert saved is not None
+        assert saved["openmm_relaxed_kj"] is None
+        assert saved["falsification_status"] == "CORROBORATED"
+    elif not math.isfinite(om_val):
+        with pytest.raises(ValueError):
+            v.add_contender(row)
+    else:
+        v.add_contender(row)
+        saved = v.get_contender("om_c1")
+        assert saved is not None
+        assert saved["openmm_relaxed_kj"] == pytest.approx(om_val)

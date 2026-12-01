@@ -13,6 +13,7 @@ import json
 import math
 import shutil
 import hashlib
+import sqlite3
 import subprocess
 from pathlib import Path
 from typing import Dict, Any, List, Tuple, Optional
@@ -52,8 +53,6 @@ PROVENANCE_NOT_COMPUTED = "not_computed"
 
 def _query_vault_affinity(sequence: str) -> Optional[Dict[str, float]]:
     """Read one sequence's docking scores from the vault, or None if it is not there."""
-    import sqlite3
-
     db = REPO_ROOT / "data" / "foundry_contenders.sqlite"
     if not db.exists():
         return None
@@ -82,7 +81,6 @@ def _query_vault_scores(sequence: str = LEAD_SEQUENCE) -> Optional[Dict[str, Any
     Returns None when the database is absent or the rows are missing, so that a caller
     can fall back to a dated constant and say so rather than invent a number.
     """
-    import sqlite3
     import statistics
 
     db = REPO_ROOT / "data" / "foundry_contenders.sqlite"
