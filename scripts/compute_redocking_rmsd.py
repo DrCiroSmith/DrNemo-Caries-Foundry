@@ -52,7 +52,12 @@ def ordered_rmsd(a: np.ndarray, b: np.ndarray) -> float:
 
 
 def assignment_rmsd(a: np.ndarray, ea: List[str], b: np.ndarray, eb: List[str]) -> Tuple[float, int]:
-    """Optimal pairing within each element, which is the symmetry-corrected measure."""
+    """Optimal pairing within each element.
+
+    This is not a symmetry-corrected RMSD. The pairings a graph-symmetry correction
+    admits are a subset of the element-preserving pairings minimised over here, so the
+    value returned is a lower bound on the symmetry-corrected RMSD.
+    """
     total = 0.0
     paired = 0
     for el in sorted(set(ea) | set(eb)):
@@ -95,7 +100,7 @@ def main() -> int:
     print(f"reference        {result['reference_file']}  ({len(ref)} heavy atoms)")
     print(f"redocked         {result['redocked_file']}  ({len(dock)} heavy atoms)")
     print(f"atoms paired     {paired}")
-    print(f"assignment RMSD  {a_rmsd:.3f} A   (symmetry corrected)")
+    print(f"assignment RMSD  {a_rmsd:.3f} A   (element-matched; lower bound on symmetry corrected)")
     print(f"ordered RMSD     {o_rmsd:.3f} A   (file-order pairing)")
     print(f"centroid shift   {centroid:.3f} A")
     print(f"2.0 A redocking standard: {'PASS' if a_rmsd <= 2.0 else 'FAIL'}")

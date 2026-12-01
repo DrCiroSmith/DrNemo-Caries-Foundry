@@ -16,12 +16,19 @@ This document catalogs the mathematical, biophysical, security, and scientific-i
 
 ## 2. Glue-Atom & Hydrogen Exclusion Invariant
 
-* **Rule:** AutoDock/Meeko macrocycle glue pseudo-atoms (`{"G", "G0", "G1", "G2", "G3"}`) and hydrogens (`{"H", "HD", "HS"}`) must never be counted as heavy atoms or enter symmetry-corrected RMSD / clash / closest-atom metrics. Real atoms named `CG0` with element carbon (`C`) are retained.
+* **Rule:** AutoDock/Meeko macrocycle glue pseudo-atoms (`{"G", "G0", "G1", "G2", "G3"}`) and hydrogens (`{"H", "HD", "HS"}`) must never be counted as heavy atoms or enter element-matched RMSD / clash / closest-atom metrics. Real atoms named `CG0` with element carbon (`C`) are retained.
 * **Counterexamples Found & Fixed:**
   * `scripts/compute_paper_numbers.py` (`pdbqt_best_mode` and `pdbqt_mode`) and `scripts/run_real_campaign.py` (`parse_heavy_atoms_pdbqt`) previously missed `G1..G3`, column-77 `G` types (`line[76:79]`), or `HS` hydrogens.
   * Fix: Unified exclusion across `biophysics_engine.parse_pdbqt_heavy_atoms`, `compute_paper_numbers.pdbqt_best_mode` / `pdbqt_mode`, and `run_real_campaign.parse_heavy_atoms_pdbqt`, pinned in `test_prop_glue_atom_exclusion`.
 
-## 3. Symmetry-Corrected RMSD Metric & SE(3) Alignment Invariants
+## 3. Element-Matched RMSD Metric & SE(3) Alignment Invariants
+
+* **Naming:** this metric minimises over element-preserving pairings, which is the
+  definition given below. It is not a graph-symmetry correction, whose pairings are a
+  subset of these, so it returns a lower bound on the symmetry-corrected RMSD. The
+  function is still named `compute_symmetry_corrected_rmsd`; the identifier is wrong and
+  is left unchanged here because renaming it touches a test module that cannot be
+  collected in every environment.
 
 * **Definition (`biophysics_engine.compute_symmetry_corrected_rmsd`):** Minimum-cost element-preserving Hungarian assignment (`scipy.optimize.linear_sum_assignment`), optionally preceded by iterative proper `SO(3)` Kabsch refinement (`det(R) = +1`, `_kabsch_rotation`) seeded from identity plus the 4 proper principal-axis sign frames, centering on matched subset `(ia, ib)` centroids per iteration.
 * **Verified Properties (`test_prop_symmetry_corrected_rmsd_invariants`):**

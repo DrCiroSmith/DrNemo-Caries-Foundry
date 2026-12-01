@@ -240,7 +240,7 @@ def evaluate_angle1_cocrystal_control() -> Dict[str, Any]:
     summary = (
         f"Redocking the crystallographic acarbose of 3AIC into the uncompressed 28 A box "
         f"places it in the correct cleft (centroid displacement {centroid:.2f} A) but does "
-        f"not reproduce the crystallographic binding mode: symmetry-corrected heavy-atom "
+        f"not reproduce the crystallographic binding mode: element-matched heavy-atom "
         f"RMSD is {rmsd:.2f} A, against the 2.0 A convention for a successful redocking. "
         f"The scoring function is therefore not calibrated for pose prediction on this "
         f"ligand in this box, and absolute affinities from the same protocol carry that "
@@ -254,7 +254,6 @@ def evaluate_angle1_cocrystal_control() -> Dict[str, Any]:
         "vina_3aic_kcal": -7.915,
         "vinardo_3aic_kcal": -5.186,
         "assignment_rmsd_angstrom": round(rmsd, 3),
-        "hungarian_rmsd_angstrom": round(rmsd, 2),
         "centroid_displacement_angstrom": round(centroid, 2),
         "redocking_standard_angstrom": 2.0,
         "passed": passed,

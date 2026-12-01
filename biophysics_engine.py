@@ -560,7 +560,12 @@ def compute_symmetry_corrected_rmsd(
     elem_b: Optional[List[str]] = None,
     align_kabsch: bool = False,
 ) -> float:
-    """Symmetry-corrected heavy-atom RMSD via optimal element-wise Hungarian matching.
+    """Heavy-atom RMSD via optimal element-wise Hungarian matching.
+
+    Despite this function's name, the quantity is not a symmetry-corrected RMSD. A
+    graph-symmetry correction minimises over the molecule's automorphisms, which are a
+    subset of the element-preserving pairings minimised over here, so this returns a
+    lower bound on the symmetry-corrected value.
 
     When align_kabsch is True, optimizes over proper SO(3) rotations (det=+1) and
     translations seeded from identity plus the 4 proper principal-axis frames.
