@@ -922,9 +922,16 @@ def test_the_withdrawal_count_in_the_log_is_derived_from_the_log():
     mistake twice" long after the count had moved off four, so one sentence carried two
     wrong figures and contradicted itself.
     """
-    text = (HERE / "PROTOCOL.md").read_text()
+    raw = (HERE / "PROTOCOL.md").read_text()
+    # Search the prose only. An amendment row that quotes a stale sentence, which the
+    # row recording this very fix does, would otherwise be the first match and the
+    # guard would read the log's own history as its current claim.
+    text = "\n".join(l for l in raw.splitlines() if not l.startswith("| "))
     rows = _first_amendment_table_rows()
     assert len(rows) >= 9, f"the amendment log has shrunk to {len(rows)} rows"
+    assert "withdraw a claim of mine" in text, (
+        "the withdrawal sentence is no longer in the prose; it may have been left "
+        "only inside a table row, where this guard cannot police it")
 
     withdrawals = [l for l in rows if "withdraw" in l.lower()]
     slice_cause = [l for l in withdrawals if "CG0" in l]
