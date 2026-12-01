@@ -2061,7 +2061,11 @@
       }
       if (viewer) {
         viewer.setBackgroundColor(isDark ? 0x07090C : 0xEEF1F5);
-        viewer.render();
+        if (typeof applyStyles === 'function') {
+          applyStyles();
+        } else {
+          viewer.render();
+        }
       }
     }
 
@@ -2178,6 +2182,8 @@
     let lastClickedAtom = null;
     let currentRep = 'complex';
     let currentColoring = 'confidence';
+    let styleRenderToken = 0;
+    window.__surfaceSettled = true;
     const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let isSpinning = !prefersReducedMotion;
     let isStageVisible = true;
@@ -2281,10 +2287,51 @@
       return '#' + toHex(f(0)) + toHex(f(8)) + toHex(f(4));
     }
 
+    function addGuardedSurface(surfaceType, styleSpec, atomSel, token) {
+      if (!viewer) return;
+      try {
+        const surfPromise = viewer.addSurface(surfaceType, styleSpec, atomSel);
+        const expectedSurfId = (surfPromise && surfPromise.surfid !== undefined) ? surfPromise.surfid : undefined;
+        const expectedSurface = (expectedSurfId !== undefined && viewer.surfaces) ? viewer.surfaces[expectedSurfId] : null;
+        if (surfPromise && typeof surfPromise.then === 'function') {
+          surfPromise.then((surfId) => {
+            if (!viewer) return;
+            if (token !== styleRenderToken) {
+              try {
+                const targetId = (expectedSurfId !== undefined) ? expectedSurfId : surfId;
+                if (
+                  targetId !== undefined &&
+                  targetId !== null &&
+                  expectedSurface &&
+                  viewer.surfaces &&
+                  viewer.surfaces[targetId] === expectedSurface
+                ) {
+                  viewer.removeSurface(targetId);
+                }
+              } catch (re) {}
+              return;
+            }
+            try { viewer.render(); } catch (re) {}
+            window.__surfaceSettled = true;
+          }).catch(() => {
+            if (token === styleRenderToken) window.__surfaceSettled = true;
+          });
+        } else {
+          window.__surfaceSettled = true;
+        }
+      } catch (e) {
+        if (token === styleRenderToken) window.__surfaceSettled = true;
+      }
+    }
+
     function applyStyles() {
       if (!viewer) return;
+      const renderToken = ++styleRenderToken;
+      window.__surfaceSettled = false;
       viewer.removeAllSurfaces();
       viewer.removeAllShapes();
+      let asyncSurfaceStarted = false;
+      const isDarkTheme = (document.documentElement.getAttribute('data-theme') || getSystemTheme()) === 'dark';
 
       const polarityColorFunc = function(atom) {
         const resn = (atom.resn || '').trim().toUpperCase();
@@ -2321,26 +2368,29 @@
       if (currentRep === 'complex') {
         if (isFullBackbone) {
           if (isPolarity) {
-            viewer.setStyle({ chain: 'A' }, { cartoon: { colorfunc: polarityColorFunc, opacity: 0.92 } });
+            viewer.setStyle({ chain: 'A' }, { cartoon: { colorfunc: polarityColorFunc, opacity: 1.0 } });
             viewer.setStyle({ chain: 'A', resi: [477, 515, 588] }, {
-              stick: { colorfunc: polarityColorFunc, radius: 0.28 },
-              cartoon: { colorfunc: polarityColorFunc }
+              stick: { colorfunc: polarityColorFunc, radius: 0.32 },
+              cartoon: { colorfunc: polarityColorFunc, opacity: 1.0 }
             });
           } else if (isChain) {
-            viewer.setStyle({ chain: 'A' }, { cartoon: { color: '#64748B', opacity: 0.95 } });
+            viewer.setStyle({ chain: 'A' }, { cartoon: { color: '#64748B', opacity: 1.0 } });
             viewer.setStyle({ chain: 'A', resi: [477, 515, 588] }, {
-              stick: { color: '#F59E0B', radius: 0.28 },
-              cartoon: { color: '#F87171' }
+              stick: { color: '#F59E0B', radius: 0.32 },
+              cartoon: { color: '#F87171', opacity: 1.0 }
             });
           } else {
-            viewer.setStyle({ chain: 'A' }, { cartoon: { color: 'spectrum', opacity: 0.95 } });
-            viewer.setStyle({ chain: 'A', resi: [477, 515, 588] }, { stick: { color: 'spectrum', radius: 0.28 } });
+            viewer.setStyle({ chain: 'A' }, { cartoon: { color: 'spectrum', opacity: 1.0 } });
+            viewer.setStyle({ chain: 'A', resi: [477, 515, 588] }, {
+              stick: { color: 'spectrum', radius: 0.32 },
+              cartoon: { color: 'spectrum', opacity: 1.0 }
+            });
           }
         } else {
           if (isPolarity) {
             viewer.setStyle({ chain: 'A' }, {
               stick: { colorfunc: polarityColorFunc, radius: 0.22 },
-              sphere: { colorfunc: polarityColorFunc, radius: 0.38, opacity: 0.85 }
+              sphere: { colorfunc: polarityColorFunc, radius: 0.38, opacity: 1.0 }
             });
             viewer.setStyle({ chain: 'A', resi: [477, 515, 588] }, {
               stick: { colorfunc: polarityColorFunc, radius: 0.32 },
@@ -2349,7 +2399,7 @@
           } else if (isChain) {
             viewer.setStyle({ chain: 'A' }, {
               stick: { color: '#64748B', radius: 0.22 },
-              sphere: { color: '#94A3B8', radius: 0.38, opacity: 0.85 }
+              sphere: { color: '#94A3B8', radius: 0.38, opacity: 1.0 }
             });
             viewer.setStyle({ chain: 'A', resi: [477, 515, 588] }, {
               stick: { color: '#F59E0B', radius: 0.32 },
@@ -2358,7 +2408,7 @@
           } else {
             viewer.setStyle({ chain: 'A' }, {
               stick: { color: 'spectrum', radius: 0.22 },
-              sphere: { color: 'spectrum', radius: 0.38, opacity: 0.85 }
+              sphere: { color: 'spectrum', radius: 0.38, opacity: 1.0 }
             });
             viewer.setStyle({ chain: 'A', resi: [477, 515, 588] }, {
               stick: { color: 'spectrum', radius: 0.32 },
@@ -2396,16 +2446,26 @@
           });
         }
 
-        try {
-          let cavityColor = '#CBD5E1';
-          if (isChain) cavityColor = '#94A3B8';
-          else if (!isPolarity) cavityColor = 'spectrum';
-          if (isFullBackbone) {
-            viewer.addSurface($3Dmol.SurfaceType.MS, { opacity: 0.22, color: cavityColor }, { chain: 'A', within: { distance: 11.5, sel: { chain: 'B' } } });
-          } else {
-            viewer.addSurface($3Dmol.SurfaceType.MS, { opacity: 0.26, color: cavityColor }, { chain: 'A' });
-          }
-        } catch (e) {}
+        const cleftOpacity = isDarkTheme ? 0.14 : 0.12;
+        let cavityColor = isDarkTheme ? '#E2E8F0' : '#94A3B8';
+        if (isChain) cavityColor = '#94A3B8';
+        else if (!isPolarity) cavityColor = 'spectrum';
+        asyncSurfaceStarted = true;
+        if (isFullBackbone) {
+          addGuardedSurface(
+            $3Dmol.SurfaceType.SAS,
+            { opacity: cleftOpacity, color: cavityColor },
+            { chain: 'A', within: { distance: 9.0, sel: { chain: 'B' } } },
+            renderToken
+          );
+        } else {
+          addGuardedSurface(
+            $3Dmol.SurfaceType.SAS,
+            { opacity: cleftOpacity, color: cavityColor },
+            { chain: 'A' },
+            renderToken
+          );
+        }
 
         try {
           const bAtoms = viewer.selectedAtoms({ chain: 'B' });
@@ -2477,10 +2537,11 @@
               sphere: { color: 'spectrum', radius: 0.65 }
             });
           }
+          asyncSurfaceStarted = true;
           try {
             let surfColor = '#94A3B8';
             if (!isPolarity && !isChain) surfColor = 'spectrum';
-            viewer.addSurface($3Dmol.SurfaceType.MS, { opacity: 0.32, color: surfColor }, { chain: 'A' });
+            addGuardedSurface($3Dmol.SurfaceType.MS, { opacity: 0.32, color: surfColor }, { chain: 'A' }, renderToken);
           } catch (e) {}
         }
 
@@ -2512,27 +2573,28 @@
         }
 
       } else if (currentRep === 'surface') {
+        asyncSurfaceStarted = true;
         if (isFullBackbone) {
           if (isPolarity) {
             viewer.setStyle({ chain: 'A' }, { cartoon: { colorfunc: polarityColorFunc, opacity: 0.7 } });
-            try { viewer.addSurface($3Dmol.SurfaceType.MS, { opacity: 0.85, colorfunc: polarityColorFunc }, { chain: 'A' }); } catch (se) {}
+            addGuardedSurface($3Dmol.SurfaceType.MS, { opacity: 0.85, colorfunc: polarityColorFunc }, { chain: 'A' }, renderToken);
           } else if (isChain) {
             viewer.setStyle({ chain: 'A' }, { cartoon: { color: '#64748B', opacity: 0.7 } });
-            try { viewer.addSurface($3Dmol.SurfaceType.MS, { opacity: 0.85, color: '#94A3B8' }, { chain: 'A' }); } catch (se) {}
+            addGuardedSurface($3Dmol.SurfaceType.MS, { opacity: 0.85, color: '#94A3B8' }, { chain: 'A' }, renderToken);
           } else {
             viewer.setStyle({ chain: 'A' }, { cartoon: { color: 'spectrum', opacity: 0.7 } });
-            try { viewer.addSurface($3Dmol.SurfaceType.MS, { opacity: 0.85, color: 'spectrum' }, { chain: 'A' }); } catch (se) {}
+            addGuardedSurface($3Dmol.SurfaceType.MS, { opacity: 0.85, color: 'spectrum' }, { chain: 'A' }, renderToken);
           }
         } else {
           if (isPolarity) {
             viewer.setStyle({ chain: 'A' }, { stick: { colorfunc: polarityColorFunc, radius: 0.25 } });
-            try { viewer.addSurface($3Dmol.SurfaceType.MS, { opacity: 0.55, colorfunc: polarityColorFunc }, { chain: 'A' }); } catch (se) {}
+            addGuardedSurface($3Dmol.SurfaceType.MS, { opacity: 0.55, colorfunc: polarityColorFunc }, { chain: 'A' }, renderToken);
           } else if (isChain) {
             viewer.setStyle({ chain: 'A' }, { stick: { color: '#64748B', radius: 0.25 } });
-            try { viewer.addSurface($3Dmol.SurfaceType.MS, { opacity: 0.55, color: '#94A3B8' }, { chain: 'A' }); } catch (se) {}
+            addGuardedSurface($3Dmol.SurfaceType.MS, { opacity: 0.55, color: '#94A3B8' }, { chain: 'A' }, renderToken);
           } else {
             viewer.setStyle({ chain: 'A' }, { stick: { color: 'spectrum', radius: 0.25 } });
-            try { viewer.addSurface($3Dmol.SurfaceType.MS, { opacity: 0.55, color: 'spectrum' }, { chain: 'A' }); } catch (se) {}
+            addGuardedSurface($3Dmol.SurfaceType.MS, { opacity: 0.55, color: 'spectrum' }, { chain: 'A' }, renderToken);
           }
         }
 
@@ -2564,6 +2626,9 @@
 
       updateColorLegend(currentColoring);
       viewer.render();
+      if (!asyncSurfaceStarted) {
+        window.__surfaceSettled = true;
+      }
     }
 
     function loadLead(idx) {
