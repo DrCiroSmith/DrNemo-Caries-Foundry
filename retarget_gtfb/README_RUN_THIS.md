@@ -242,3 +242,16 @@ identity. Re-run without the flags to dock the remainder whenever you want it.
 
 Run `python3 analyze.py` afterwards in any case: the committed `out/analysis.json`
 predates the analysis fixes and `out/SUPERSEDED.md` says what is wrong with it.
+
+## What a green check on the pull request does and does not mean
+
+Until 2026-12-01 continuous integration ran `pytest tests/ -v` and nothing else, so
+every green check on this branch said nothing whatever about the 92 tests in
+`test_provenance.py`. They only ever ran where somebody ran pytest by hand. The
+workflow now runs this suite, `analyze.py --self-test` and
+`run_docking.py --check-naming` as well, so a green check covers them.
+
+Two of those tests cannot say anything in a bare checkout and will skip rather than
+pass loudly: one needs a git work tree to check that the files it reads are tracked,
+and one needs `out/poses`, which exists only on the machine that ran the docking.
+A skip is not a pass and the output names which.

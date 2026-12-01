@@ -802,6 +802,15 @@ IDENTITY_FIELDS = ("kind", "id", "receptor_id", "protonation", "box_id",
                    "dock_seed", "conformer_seed", "exhaustiveness", "receptor_tag")
 
 
+def placeholder_receptors(jobs: list[dict]) -> list[str]:
+    """Receptor files in this plan whose content hash could not be taken.
+
+    Their jobs carry the placeholder tag instead, which is part of the identity used to
+    resume, so they would not match anything already recorded.
+    """
+    return sorted({j["receptor"] for j in jobs if j["receptor_tag"] == "nofile00"})
+
+
 def narrow_jobs(jobs: list[dict], kinds: list[str],
                 dock_seeds: list[int]) -> list[dict]:
     """Keep the jobs matching the given kinds and docking seeds, in their original order.
@@ -1032,6 +1041,25 @@ def main() -> int:
                 elif "key" in rec:  # a file written before identity existed
                     done.add(rec["key"].split("|", 1)[-1])
     todo = [j for j in jobs if identity(j) not in done]
+
+    # The receptor tag is part of every run's identity, and build_jobs falls back to a
+    # placeholder when the receptor file cannot be read, so that the plan can still be
+    # inspected with no receptor present. That placeholder must never reach a real run:
+    # it matches nothing already recorded, so every completed run would look pending and
+    # be docked again, and the new rows would carry a tag that no committed row shares,
+    # splitting one campaign across two receptor tags. Found when a plan built here with
+    # no receptor file reported 234 pending runs where his machine reports 203.
+    if not (args.dry_run or args.check_naming):
+        placeholders = placeholder_receptors(jobs)
+        if placeholders:
+            die("the receptor file could not be read, so these runs carry a placeholder "
+                "receptor tag instead of the content hash that identifies them:\n  "
+                + "\n  ".join(placeholders)
+                + "\nDocking under a placeholder tag would redock every run already in "
+                  "out/results.jsonl and record the new rows under a tag that no "
+                  "existing row shares. Fix the receptor path in out/boxes.json, or "
+                  "rebuild the receptor, and run again. Pass --dry-run to inspect the "
+                  "plan without a receptor.")
 
     # Narrowing happens here, after the tiers are built and deduplicated and after the
     # resume set is applied, so it cannot change any job's identity, key or path: it only

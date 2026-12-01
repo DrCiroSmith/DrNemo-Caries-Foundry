@@ -2185,3 +2185,87 @@ def test_the_primary_test_is_one_arm_of_tier_2_not_a_later_tier():
             if l.startswith("|") and "tiers 2, 5 and 6" in l], (
         "the log no longer records what the wording used to be, so the correction "
         "cannot be checked against it")
+
+
+def test_every_file_this_suite_relies_on_is_actually_tracked():
+    """A guard that reads an untracked file passes here and fails on checkout.
+
+    out/ is gitignored, so `git add -A` silently skipped out/SUPERSEDED.md while the
+    suite went green against the copy on this disk. The review thread found the failure
+    by archiving the pushed ref into a clean directory, which is the only honest way to
+    know. The four result files were force-added for the same reason; the marker has to
+    be too, and anything else the suite depends on from now on.
+    """
+    import subprocess
+    inside = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"],
+                            cwd=HERE, capture_output=True, text=True)
+    if inside.returncode != 0 or inside.stdout.strip() != "true":
+        pytest.skip("not a git work tree, so tracking cannot be checked from here")
+    required = [
+        "out/analysis.json", "out/results.jsonl", "out/boxes.json",
+        "out/receptor_validation.json",
+    ]
+    if (HERE / "out" / "SUPERSEDED.md").exists():
+        required.append("out/SUPERSEDED.md")
+    missing = []
+    for rel in required:
+        if not (HERE / rel).exists():
+            continue
+        r = subprocess.run(["git", "ls-files", "--error-unmatch", rel],
+                           cwd=HERE, capture_output=True, text=True)
+        if r.returncode != 0:
+            missing.append(rel)
+    assert not missing, (
+        "these files exist on this disk, are read by this suite, and are not tracked by "
+        f"git, so the suite's result here says nothing about the branch: {missing}. "
+        "out/ is gitignored; add them with git add -f")
+
+
+def test_the_suite_states_whether_continuous_integration_runs_it():
+    """A green check that never ran this suite is worse than no check.
+
+    .github/workflows/ci.yml ran `pytest tests/ -v` and nothing else, so every green
+    check reported on this branch said nothing about these tests. Either the workflow
+    runs them or the fact that it does not is written down where a reader of the branch
+    will see it.
+    """
+    wf = REPO_ROOT / ".github" / "workflows" / "ci.yml"
+    if not wf.exists():
+        pytest.skip("no CI workflow in this checkout")
+    runs_it = "retarget_gtfb/test_provenance.py" in wf.read_text()
+    readme = (HERE / "README_RUN_THIS.md").read_text()
+    claims_it = "workflow now runs this suite" in readme
+    # Consistency, not presence: a README that says CI runs the suite satisfies any
+    # "is it mentioned" check even after the workflow stops running it, which is how the
+    # first version of this guard went green under a mutation that removed the CI step.
+    assert runs_it == claims_it, (
+        f"the workflow runs this suite: {runs_it}. README_RUN_THIS.md says it does: "
+        f"{claims_it}. One of the two is wrong, and a reader of a green check will "
+        "believe whichever is more flattering")
+    if not runs_it:
+        assert "says nothing whatever about" in readme, (
+            "CI does not run this suite, so the README has to say plainly that a green "
+            "check covers none of these tests")
+
+def test_a_missing_receptor_file_cannot_be_docked_under_a_placeholder_tag():
+    """The receptor tag is part of a run's identity, so a placeholder would redock all.
+
+    build_jobs falls back to a placeholder tag when the receptor file cannot be read, so
+    that the plan can be inspected with no receptor present. If that placeholder reached
+    a real run, every completed run would look pending, and the new rows would carry a
+    tag no committed row shares. A plan built here with no receptor file reported 234
+    pending runs where his machine reports 203, which is how this was found.
+    """
+    import importlib
+    rd = importlib.import_module("run_docking")
+    jobs = _jobs_without_a_receptor([2])
+    assert jobs, "no jobs were built, so this proves nothing"
+    flagged = rd.placeholder_receptors(jobs)
+    assert flagged, (
+        "the receptor file is absent here, so every job carries the placeholder tag, "
+        "and the check that refuses to dock them reported nothing")
+    for j in jobs:
+        j["receptor_tag"] = "7a32a515"
+    assert rd.placeholder_receptors(jobs) == [], (
+        "with a real content tag on every job the check still objects, so it would "
+        "refuse runs that are perfectly identifiable")
