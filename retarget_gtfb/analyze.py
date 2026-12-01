@@ -864,7 +864,24 @@ def main() -> int:
                         "A redocking control reproduces the crystallographic pose of the ligand "
                         "that is actually bound in this structure. Under 2 A is the usual bar. "
                         "Above it, pose-level claims about any other ligand in this box are not "
-                        "supportable, whatever the scores say.",
+                        "supportable, whatever the scores say. Three notes on the comparison "
+                        "itself, because the bar, the registered metric and the measurement are "
+                        "three different things. (1) The 2 A figure is not Vina's own: Trott and "
+                        "Olson pass it on as a cutoff that 'is often used as a criterion of the "
+                        "correct bound structure prediction' and cite it to someone else, and "
+                        "they define the RMSD they report on a measure that 'takes into account "
+                        "symmetry, partial symmetry (e.g. symmetry within a rotatable branch) "
+                        "and near-symmetry'. (2) Decision rule 1 as registered names the "
+                        "symmetry-corrected r.m.s.d. The figure above is an assignment "
+                        "r.m.s.d., which minimises over every element-preserving pairing and so "
+                        "is at most the symmetry-aware value, never above it. A failure here is "
+                        "therefore certain rather than marginal, and the shortfall is a lower "
+                        "bound: quote it as 'at least', never as an exact margin. (3) "
+                        "passes_2A_standard is max(rmsd) < 2.0, so one seed over the bar fails "
+                        "the gate. The protocol does not say which summary of the seeds rule 1 "
+                        "is read on, and that silence is logged as a gap rather than patched "
+                        "here. Check whether the best seed also misses the bar before quoting "
+                        "any shortfall, because only then does the gap not matter.",
                 }
         if cal:
             report["redocking_calibration"] = cal

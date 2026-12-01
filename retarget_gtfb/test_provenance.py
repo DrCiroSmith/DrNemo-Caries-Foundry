@@ -906,26 +906,56 @@ def test_the_withdrawal_count_in_the_log_is_derived_from_the_log():
 
     An earlier version of that sentence said "three of those seven entries" when the
     table held nine rows. A pre-registered document whose own summary of itself is
-    stale is worse than one with no summary, so the number is now checked against the
-    rows rather than maintained by hand.
+    stale is worse than one with no summary, so the number is checked against the rows
+    rather than maintained by hand.
+
+    This guard then went wrong itself, which is why it is written the way it is now. It
+    matched rows with a regex requiring the first column to be `HH:MM`, and four rows
+    of that table carry a masked minute, `22:3x`, `22:5x`, `23:1x` and `23:4x`. One of
+    the four withdraws a claim. So the guard counted six withdrawals where the table
+    held seven, and it passed on a sentence that said six. A checker that silently
+    drops a fifth of its input is worse than no checker, because it reports a pass. The
+    rows are now taken by walking the table from its header to the first line that is
+    not a row, so the time format cannot hide one.
+
+    The second number is checked too. The sentence read "Two of the four are the same
+    mistake twice" long after the count had moved off four, so one sentence carried two
+    wrong figures and contradicted itself.
     """
     text = (HERE / "PROTOCOL.md").read_text()
-    rows = [l for l in text.splitlines()
-            if re.match(r"^\|\s*\d\d:\d\d\s*\|\s*`[0-9a-f]{7}`\s*\|", l)]
+    rows = _first_amendment_table_rows()
     assert len(rows) >= 9, f"the amendment log has shrunk to {len(rows)} rows"
 
     withdrawals = [l for l in rows if "withdraw" in l.lower()]
+    slice_cause = [l for l in withdrawals if "CG0" in l]
+    assert withdrawals, "no row in the first amendment table withdraws anything"
+    assert slice_cause, "no withdrawal names the CG0 atom-type truncation"
+
     words = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six",
-             7: "seven", 8: "eight", 9: "nine", 10: "ten"}
-    expected = words.get(len(withdrawals), str(len(withdrawals)))
+             7: "seven", 8: "eight", 9: "nine", 10: "ten", 11: "eleven",
+             12: "twelve"}
+    n, m = len(withdrawals), len(slice_cause)
+    expected = words.get(n, str(n))
     sentence = re.search(
         r"(\w+) of these entries withdraw a claim of mine", text, re.IGNORECASE)
     assert sentence, (
         "the log must still state how many of its entries are withdrawals; that "
         "sentence is the honest part of keeping a log at all")
     assert sentence.group(1).lower() == expected, (
-        f"the log says '{sentence.group(1)}' withdrawals but {len(withdrawals)} rows "
+        f"the log says '{sentence.group(1)}' withdrawals but {n} rows "
         f"contain one; the sentence has gone stale")
+
+    share = re.search(
+        r"(\w+) of the (\w+) are the same mistake twice", text, re.IGNORECASE)
+    assert share, (
+        "the log states how many of its withdrawals share one cause; keep that "
+        "sentence, because it is the part that says the author repeated himself")
+    assert share.group(1).lower() == words.get(m, str(m)), (
+        f"the log says '{share.group(1)}' withdrawals share the atom-slice cause but "
+        f"{m} of them name CG0")
+    assert share.group(2).lower() == expected, (
+        f"the log says 'of the {share.group(2)}' where the withdrawal count is {n}; "
+        "that second figure went stale on its own once already")
 
     # and the log must not claim a total row count, which is the way it went stale
     assert not re.search(r"of (?:those|these) (?:\w+) entries\b(?!\s+withdraw)", text), (
@@ -2386,8 +2416,6 @@ def test_the_only_kinds_help_text_does_not_read_as_an_exclude_flag():
     dropped = [j for j in jobs if j["kind"] != "null_b"]
     assert dropped, "tier 2 holds only null_b here, so include and exclude cannot differ"
 
-    import argparse
-    parser = None
     src = (HERE / "run_docking.py").read_text()
     i = src.index('ap.add_argument("--only-kinds"')
     j = src.index('ap.add_argument("--only-dock-seeds"')
@@ -2398,4 +2426,84 @@ def test_the_only_kinds_help_text_does_not_read_as_an_exclude_flag():
     assert "include, not " in help_text and "exclude" in help_text, (
         "the --only-kinds help text has to say which way round it works, because the "
         "earlier wording could be read either way")
-    del argparse, parser
+
+
+WORDS = {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six",
+         7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven", 12: "Twelve"}
+
+
+def _first_amendment_table_rows() -> list[str]:
+    """The rows of section 0's first amendment table, by parsing, not by line number.
+
+    The table is the one headed "| Time | Commit | Before | After |" with four columns.
+    The dated table below it has five and a Direction column, so the header tells them
+    apart without counting lines.
+    """
+    lines = (HERE / "PROTOCOL.md").read_text().split("\n")
+    head = None
+    for i, line in enumerate(lines):
+        if line.strip() == "| Time | Commit | Before | After |":
+            head = i
+            break
+    assert head is not None, (
+        "section 0's first amendment table no longer has the four-column header this "
+        "test finds it by")
+    rows = []
+    for line in lines[head + 2:]:
+        if not line.startswith("| "):
+            break
+        rows.append(line)
+    assert len(rows) > 10, f"found only {len(rows)} rows in the first amendment table"
+    return rows
+
+
+def test_the_redocking_interpretation_separates_the_bar_the_metric_and_the_measurement():
+    """The 2 A bar, decision rule 1's metric and the measured figure are three things.
+
+    Rule 1 registers the symmetry-corrected r.m.s.d. What this package computes is an
+    assignment r.m.s.d., which minimises over every element-preserving pairing; the
+    molecular graph's automorphisms are a strict subset of those pairings, so the
+    assignment value is at most the symmetry-aware one. A failure is therefore certain
+    and understated, and any shortfall quoted against 2.0 A is a lower bound. The 2 A
+    figure is also not Vina's own: Trott and Olson pass it on, as a cutoff that "is
+    often used as a criterion of the correct bound structure prediction", and cite it
+    to someone else. Without these sentences in the report, a reader takes 3.828
+    against 2.0 as an exact margin between two commensurable numbers, which it is not.
+
+    The string is read from the syntax tree rather than from the source text, because
+    the parser folds adjacent literals and a textual search would break on the line
+    wrapping. The emitted value cannot be exercised here: the pose paths in the
+    committed results are absolute paths on the machine that docked, so a report built
+    in this checkout takes the "could not be evaluated" branch instead.
+    """
+    import ast
+    tree = ast.parse((HERE / "analyze.py").read_text())
+    found = [n.value for n in ast.walk(tree)
+             if isinstance(n, ast.Constant) and isinstance(n.value, str)
+             and n.value.startswith("A redocking control reproduces")]
+    assert len(found) == 1, (
+        f"expected exactly one redocking interpretation string in analyze.py, found "
+        f"{len(found)}; two copies means one of them can go stale unnoticed")
+    text = found[0].lower()
+
+    for needle, why in (
+        ("is often used as a criterion of the correct bound structure prediction",
+         "the report has to quote the cutoff as one Vina passes on, not one it sets"),
+        ("takes into account symmetry",
+         "the report has to say what r.m.s.d. the Vina paper's own figures are on"),
+        ("rule 1 as registered names the symmetry-corrected",
+         "the report has to name the metric rule 1 registered"),
+        ("at most the symmetry-aware value",
+         "the report has to state the direction of the inequality, because the "
+         "opposite direction would be unsound on a gate that passed"),
+        ("never as an exact margin",
+         "the report has to forbid quoting the shortfall as an exact margin"),
+        ("max(rmsd) < 2.0",
+         "the report has to say which summary of the seeds the pass flag is computed "
+         "on, since the protocol does not"),
+        ("not vina's own",
+         "the report has to say the 2 A bar is not Vina's own, because the published "
+         "page credited it to Vina's benchmark"),
+    ):
+        assert needle in text, (
+            f"the redocking interpretation no longer says {needle!r}: {why}")
