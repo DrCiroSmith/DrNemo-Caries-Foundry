@@ -254,7 +254,6 @@ def evaluate_angle1_cocrystal_control() -> Dict[str, Any]:
         "vina_3aic_kcal": -7.915,
         "vinardo_3aic_kcal": -5.186,
         "assignment_rmsd_angstrom": round(rmsd, 3),
-        "hungarian_rmsd_angstrom": round(rmsd, 2),
         "centroid_displacement_angstrom": round(centroid, 2),
         "redocking_standard_angstrom": 2.0,
         "passed": passed,
