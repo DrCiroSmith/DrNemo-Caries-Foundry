@@ -218,30 +218,82 @@ If a check fails, send me the error. Do not edit the thresholds to get past it.
 
 ## Reaching the primary test without running all of tier 2
 
-The primary pre-registered test is the reference scaffold against null B, and null B
-is docked in tier 2. Tier 2 as registered is three docking seeds over 78 null members,
-so 234 runs, of which the November run completed 31: all of them null A at seed 1 and
-none of them null B. At the 585.8 s per run that run averaged, the rest of tier 2 is
-about 33 hours.
+Every score in this folder is against receptor 8FJC. The primary pre-registered test is
+the reference scaffold against null B, and null B is docked in tier 2. Tier 2 as
+registered is three docking seeds over 78 null members, so 234 runs, of which the
+November run completed 31: all of them null A at seed 1, none of them null B.
 
-Null B at seed 1 alone is 39 runs, about 6.3 hours, and it gives the primary test on
-exactly the footing the corrected secondary test uses, because the analysis restricts
-every null test to the seeds both sides actually hold:
+Two scopes are open, and they differ in whether the test rests on one draw or on the
+three seeds that were pre-registered.
+
+### The registered scope: three seeds, and the gap in null A as well
+
+Null A at seed 1 holds 31 of its registered 39 members, so the secondary test as
+published rests on an arm 8 members short at one of its three seeds. This command fills
+null B at all three registered seeds and the missing null A members at the same time:
+
+    git pull
+    cd retarget_gtfb
+    python3 run_docking.py --tiers 2 --only-kinds null_b --cpu 16
+    python3 run_docking.py --tiers 2 --only-kinds null_a --only-dock-seeds 1 --cpu 16
+    python3 analyze.py
+
+That is 125 runs: 117 null B across seeds 1, 2 and 3, then the 8 null A members missing
+at seed 1. The two invocations select nothing in common and select none of the 31 rows
+already in `out/results.jsonl`, because resume keys on scientific identity and runs
+before narrowing. Confirm that for yourself with `--dry-run`, which lists what would be
+docked and docks nothing.
+
+Docking all of pending tier 2 instead, with plain `--tiers 2`, is 203 runs: the 125
+above plus 78 more null A at seeds 2 and 3. Those 78 complete the registered scope of
+null A but add nothing the matched-seed analysis uses, so they are the part to leave for
+later if you want the test sooner.
+
+### The narrow scope: null B at seed 1 only
 
     git pull
     cd retarget_gtfb
     python3 run_docking.py --tiers 2 --only-kinds null_b --only-dock-seeds 1 --cpu 16
     python3 analyze.py
 
-Add `--dry-run` first if you want to see the 39 runs listed without docking any.
+That is 39 runs. It gives the primary test on the footing the corrected secondary test
+uses, because the analysis restricts every null test to the seeds both sides actually
+hold. It leaves both arms short of their registered scope, and one seed is one draw.
 
-The narrowing flags do not change anything registered. The tiers are built exactly as
-before and narrowing happens afterwards, so every run keeps the identity, key and
-output path it would have had, and every run left out stays pending under that same
-identity. Re-run without the flags to dock the remainder whenever you want it.
+### What each one costs
 
-Run `python3 analyze.py` afterwards in any case: the committed `out/analysis.json`
-predates the analysis fixes and `out/SUPERSEDED.md` says what is wrong with it.
+The November run averaged 585.8 s per run over all 56 rows, but that average includes
+acarbose at 47 s. The 31 null peptides averaged 516.9 s, median 469.7 s, and the null
+members are peptides of the same size, so that is the estimator to use. The spread is
+wide, 47 s to 1915 s, so read these as central estimates and not as promises.
+
+| Scope | Runs | At 516.9 s | At 585.8 s |
+| --- | --- | --- | --- |
+| Null B, seed 1 only | 39 | 5.6 h | 6.3 h |
+| Null B, three seeds | 117 | 16.8 h | 19.0 h |
+| Null B three seeds plus the 8 missing null A | 125 | 17.9 h | 20.3 h |
+| All of tier 2 that is pending | 203 | 29.1 h | 33.0 h |
+
+### In every case, run analyze.py afterwards
+
+The committed `out/analysis.json` predates the analysis fixes: it publishes p = 0.2812
+where 0.9688 is right. Only your machine holds the pose files, so only you can
+regenerate it, which is why `python3 analyze.py` is the second line of both commands
+above. `out/SUPERSEDED.md` records what is wrong with the committed copy and the hash of
+the analyzer that should replace it.
+
+### What the narrowing flags do not change
+
+The tiers are built exactly as before and narrowing happens afterwards, so every run
+keeps the identity, key and output path it would have had, and every run left out stays
+pending under that same identity. Re-run without the flags to dock the remainder.
+
+One thing will stop the run rather than guess: if the receptor file named in
+`out/boxes.json` cannot be read, the runner refuses to dock instead of falling back to a
+placeholder receptor tag. That tag is part of a run's identity, so docking under it
+would treat all 31 completed runs as pending, redock them, and record the new rows under
+a tag none of the existing rows share. Fix the path or rebuild the receptor and run
+again.
 
 ## What a green check on the pull request does and does not mean
 
