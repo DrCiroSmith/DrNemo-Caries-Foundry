@@ -127,6 +127,7 @@ from solubility_shield import (
 )
 from biophysics_engine import (
     TARGET_COORDS,
+    get_vina_path,
     run_docking_vina_and_vinardo,
     build_macrocycle_3d,
     measure_disulfide_bond
@@ -266,13 +267,13 @@ def evaluate_angle1_cocrystal_control() -> Dict[str, Any]:
 # =========================================================================
 # ANGLE 2: Multi-Seed Conformer & Docking Reproducibility (N=5 seeds)
 # =========================================================================
-def _read_vina_score(path: Path, default: Optional[float] = None) -> Optional[float]:
+def _read_vina_score(path: Path) -> Optional[float]:
     if path.exists():
         with open(path, "r", encoding="utf-8") as f:
             for line in f:
                 if line.startswith("REMARK VINA RESULT:"):
                     return float(line.split()[3])
-    return default
+    return None
 
 
 def _build_cyclic_pdbqt_or_pdb(
@@ -325,31 +326,52 @@ def _run_vina_box(ligand: Path, target: str, out_path: Path, exhaustiveness: int
     cfg = TARGET_COORDS[target]
     cx, cy, cz = cfg["center"]
     sx, sy, sz = cfg["size"]
+    vina_bin = get_vina_path()
     cmd = [
-        "/usr/bin/vina", "--receptor", cfg["receptor"], "--ligand", str(ligand),
+        vina_bin, "--receptor", cfg["receptor"], "--ligand", str(ligand),
         "--center_x", str(cx), "--center_y", str(cy), "--center_z", str(cz),
         "--size_x", str(sx), "--size_y", str(sy), "--size_z", str(sz),
         "--cpu", "8", "--exhaustiveness", str(exhaustiveness), "--out", str(out_path),
     ]
     if seed is not None:
         cmd += ["--seed", str(seed)]
-    subprocess.run(cmd, capture_output=True, text=True)
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        raise RuntimeError(f"AutoDock Vina failed on {target} (exit {res.returncode}): {res.stderr.strip()}")
 
 
 def evaluate_angle2_multiseed_reproducibility() -> Dict[str, Any]:
     seeds = [42, 101, 202, 303, 404]
-    scores, poses, centroids = [], [], []
+    scores, poses, centroids, missing_poses = [], [], [], []
     for s in seeds:
         lig_pdbqt = POSES_DIR / f"disproof_seed_{s}_CAHWRPWHC.pdbqt"
         docked_pdbqt = POSES_DIR / f"disproof_seed_{s}_CAHWRPWHC_3AIC_docked.pdbqt"
         if not lig_pdbqt.exists():
             _build_cyclic_pdbqt_or_pdb("CAHWRPWHC", seed=s, out_pdbqt=lig_pdbqt)
         _run_vina_box(lig_pdbqt, "3AIC", docked_pdbqt, exhaustiveness=8, seed=s)
-        scores.append(_read_vina_score(docked_pdbqt, default=-8.191))
+        score = _read_vina_score(docked_pdbqt)
+        if score is None:
+            missing_poses.append(str(docked_pdbqt.name))
+            continue
+        scores.append(score)
         _, coords = extract_heavy_atom_coords_from_pdbqt(str(docked_pdbqt), model_idx=1)
         if len(coords) > 0:
             poses.append(coords)
             centroids.append(np.mean(coords, axis=0))
+
+    if missing_poses or not scores:
+        return {
+            "angle": 2,
+            "name": "Multi-Seed Conformer and Docking Reproducibility",
+            "n_seeds": len(seeds),
+            "missing_poses": missing_poses,
+            "provenance": PROVENANCE_NOT_COMPUTED,
+            "classification": "NOT_COMPUTED",
+            "scientific_summary": (
+                f"Not computed: missing readable docked poses ({', '.join(missing_poses)}); "
+                "this angle never substitutes placeholder docking scores."
+            ),
+        }
 
     score_mean = float(np.mean(scores))
     score_sd = float(np.std(scores))
@@ -527,11 +549,10 @@ def evaluate_angle4_forcefield_error_margin() -> Dict[str, Any]:
         "classification": "INCONCLUSIVE_WITHIN_NOISE",
         "scientific_summary": (
             f"The measured DeltaDeltaG between the GTF-SI and the alpha-amylase receptor is "
-            f"{selectivity_ddg} kcal/mol ({vina_3aic} vs {vina_1smd}). Judged against an assumed "
-            f"scoring-function error of {vina_standard_error_kcal} kcal/mol it is well inside noise, "
-            f"so no selectivity can be claimed. That error figure is an assumption: it carries no "
-            f"citation in this repository and nothing here measures it, so the comparison is only as "
-            f"good as the assumption. Enzymatic selectivity has to be measured in vitro."
+            f"{selectivity_ddg} kcal/mol ({vina_3aic} vs {vina_1smd}). Judged against AutoDock Vina's "
+            f"assumed benchmark standard error of {vina_standard_error_kcal} kcal/mol (Trott and Olson 2010, "
+            f"J. Comput. Chem. 31:455), an affinity RMSE over 190 complexes rather than a selectivity "
+            f"discrimination threshold, it sits inside noise. Enzymatic selectivity must be measured in vitro."
         ),
     }
 
@@ -776,7 +797,14 @@ def evaluate_angle7_explicit_protonation() -> Dict[str, Any]:
         "receptor_protonation_state": "Receptors 3AIC, 1SMD, and 1LZ1 were prepared at physiological pH 7.4; Angle 7 tests explicit diprotonation of the peptide ligand at plaque acidic pH 5.2 against the physiological receptor model. The receptor is therefore at the wrong pH for the acidic case, which is a limitation of the comparison, not a property of the candidate.",
         "provenance": PROVENANCE_COMPUTED,
         "classification": "INCONCLUSIVE_WITHIN_NOISE",
-        "scientific_summary": f"Explicit diprotonation at pH 5.2 shifts the ligand's formal charge from +1 to +3, against receptors prepared at pH 7.4. The GTF-SI score moves from {score_n_3aic:.2f} to {score_a_3aic:.2f} kcal/mol (Delta = {delta_3aic_protonation:+.2f} kcal/mol), so protonation weakens rather than strengthens the predicted binding, which is the opposite of the acid-activation story the formulation angle tells. The 1SMD ranking inverts by a similar margin. Both shifts are small enough to be unresolved against an assumed scoring error of 2.85 kcal/mol, a figure this repository quotes without a source."
+        "scientific_summary": (
+            f"Explicit diprotonation at pH 5.2 shifts the ligand's formal charge from +1 to +3, against receptors "
+            f"prepared at pH 7.4. The GTF-SI score moves from {score_n_3aic:.2f} to {score_a_3aic:.2f} kcal/mol "
+            f"(Delta = {delta_3aic_protonation:+.2f} kcal/mol), so protonation weakens rather than strengthens "
+            f"predicted binding, opposite the acid-activation formulation narrative. Both shifts are unresolved "
+            f"against AutoDock Vina's 2.85 kcal/mol benchmark affinity standard error (Trott and Olson 2010, "
+            f"J. Comput. Chem. 31:455)."
+        )
     }
 
 
@@ -816,11 +844,21 @@ def evaluate_angle9_lysozyme_counter_screen() -> Dict[str, Any]:
     docked_1lz1 = POSES_DIR / "disproof_CAHWRPWHC_1LZ1_docked.pdbqt"
     cfg = TARGET_COORDS["1LZ1"]
     _run_vina_box(lig_pdbqt, "1LZ1", docked_1lz1, exhaustiveness=8)
-    vina_1lz1 = _read_vina_score(docked_1lz1, default=-6.820)
+    vina_1lz1 = _read_vina_score(docked_1lz1)
+    vault = _query_vault_affinity(LEAD_SEQUENCE)
+    if vina_1lz1 is None or vault is None:
+        return {
+            "angle": 9,
+            "name": "Additional Off-Target Counter-Screen (Human Salivary Lysozyme RCSB 1LZ1)",
+            "target": "RCSB 1LZ1 (Human Salivary Lysozyme, 1.50 A)",
+            "provenance": PROVENANCE_NOT_COMPUTED,
+            "classification": "NOT_COMPUTED",
+            "scientific_summary": "Not computed: missing readable 1LZ1 pose or vault 3AIC reference score.",
+        }
 
-    vina_3aic = -8.191
+    vina_3aic = round(vault["vina_3aic"], 3)
     selectivity_vs_lysozyme = round(vina_3aic - vina_1lz1, 3)
-    ASSUMED_VINA_ERROR_KCAL = 2.85  # Trott and Olson benchmark SE, see Angle 4
+    ASSUMED_VINA_ERROR_KCAL = 2.85  # Trott & Olson (2010) 190-complex benchmark SE
     resolved = abs(selectivity_vs_lysozyme) > ASSUMED_VINA_ERROR_KCAL
 
     return {
@@ -830,12 +868,18 @@ def evaluate_angle9_lysozyme_counter_screen() -> Dict[str, Any]:
         "binding_groove_center": cfg["center"],
         "vina_1lz1_affinity_kcal": vina_1lz1,
         "gtf_si_3aic_affinity_kcal": vina_3aic,
-        "provenance": PROVENANCE_COMPUTED if docked_1lz1.exists() else PROVENANCE_CACHED,
+        "provenance": PROVENANCE_COMPUTED,
         "selectivity_ddg_kcal": selectivity_vs_lysozyme,
         "assumed_vina_error_kcal": ASSUMED_VINA_ERROR_KCAL,
         "ratio_delta_to_assumed_error": round(abs(selectivity_vs_lysozyme) / ASSUMED_VINA_ERROR_KCAL, 2),
         "classification": "PASSED_IN_SILICO" if resolved else "INCONCLUSIVE_WITHIN_NOISE",
-        "scientific_summary": f"Counter-docking against the active cleft of human salivary lysozyme (1LZ1) yielded {vina_1lz1:.2f} kcal/mol, a margin of {selectivity_vs_lysozyme:+.2f} kcal/mol against 3AIC. Judged by the same test Angle 4 applies, that margin is {abs(selectivity_vs_lysozyme)/ASSUMED_VINA_ERROR_KCAL:.2f} of the assumed {ASSUMED_VINA_ERROR_KCAL} kcal/mol scoring error, so it does not resolve. Nothing here establishes low lysozyme affinity; the comparison is simply unresolved, and the error figure it is judged against is itself uncited in this work."
+        "scientific_summary": (
+            f"Counter-docking against the active cleft of human salivary lysozyme (1LZ1) yielded {vina_1lz1:.2f} kcal/mol, "
+            f"a margin of {selectivity_vs_lysozyme:+.2f} kcal/mol against 3AIC ({vina_3aic:.3f} kcal/mol). Judged against "
+            f"AutoDock Vina's {ASSUMED_VINA_ERROR_KCAL} kcal/mol benchmark affinity standard error (Trott and Olson 2010, "
+            f"J. Comput. Chem. 31:455), the ratio is {abs(selectivity_vs_lysozyme)/ASSUMED_VINA_ERROR_KCAL:.2f}, so low "
+            f"lysozyme affinity is unresolved."
+        ),
     }
 
 
@@ -846,10 +890,17 @@ def evaluate_angle10_linear_control() -> Dict[str, Any]:
         _build_cyclic_pdbqt_or_pdb("AHWRPWH", seed=42, out_pdbqt=linear_pdbqt)
 
     _run_vina_box(linear_pdbqt, "3AIC", docked_linear_3aic, exhaustiveness=8)
-    linear_vina = _read_vina_score(docked_linear_3aic, default=-7.388)
-
+    linear_vina = _read_vina_score(docked_linear_3aic)
     vault = _query_vault_affinity(LEAD_SEQUENCE)
-    cyclic_vina = round(vault["vina_3aic"], 3) if vault else -8.191
+    if linear_vina is None or vault is None:
+        return {
+            "angle": 10,
+            "name": "Conformational Restraint Control (Linear AHWRPWH vs Cyclic CAHWRPWHC)",
+            "provenance": PROVENANCE_NOT_COMPUTED,
+            "classification": "NOT_COMPUTED",
+            "scientific_summary": "Not computed: missing linear docked pose or vault cyclic reference score.",
+        }
+    cyclic_vina = round(vault["vina_3aic"], 3)
     # Positive means the LINEAR peptide scored better, so this is the linear
     # advantage, not a benefit of cyclisation. The old name said the opposite.
     linear_advantage_kcal = round(cyclic_vina - linear_vina, 3)

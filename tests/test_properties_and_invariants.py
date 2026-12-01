@@ -585,3 +585,68 @@ def test_prop_vault_openmm_null_and_nonfinite(tmp_path_factory, om_val, use_lega
         saved = v.get_contender("om_c1")
         assert saved is not None
         assert saved["openmm_relaxed_kj"] == pytest.approx(om_val)
+
+
+def test_p0_classifier_csv_upsert_and_no_hardcoded_binaries_or_benchmarks(tmp_path, monkeypatch):
+    import csv
+    import json
+    import sqlite3
+    import importlib.util
+    from vault import classify_contender
+
+    # 1. Unified classifier: strict -7.50 affinity cutoff & SURVIVED_ALL_GATES
+    assert classify_contender(-7.50, -0.80, 2.05, 2.0, 1.6, 0) == (STATUS_SURVIVED, 1)
+    assert classify_contender(-7.49, -0.80, 2.05, 2.0, 1.6, 0) == ("SUBTHRESHOLD_AFFINITY", 2)
+    assert classify_contender(-8.00, -0.79, 2.05, 2.0, 1.6, 0) == ("FALSIFIED_AMYLASE_CROSSREACTIVITY", 2)
+
+    # 2. Vault add_contender upsert does not duplicate CSV rows
+    db_path = tmp_path / "upsert.sqlite"
+    csv_path = tmp_path / "upsert.csv"
+    v = ContenderVault(db_path=db_path, ledger_csv=csv_path)
+    base = {
+        "contender_id": "up_1", "sequence": "CAHWRPWHC", "generation": 1, "heavy_atoms": 84,
+        "vina_3aic_kcal": -8.1, "vinardo_3aic_kcal": -5.0, "ligand_efficiency": 0.1,
+        "vina_1smd_kcal": -7.2, "selectivity_ddg": -0.9, "openmm_relaxed_kj": None,
+        "ss_bond_angstrom": 2.05, "q_ph72": 0.4, "q_ph60": 2.0, "q_ph52": 2.1,
+        "delta_q_stephan": 1.6, "protease_sites": 0, "pareto_rank": 1,
+        "falsification_status": STATUS_SURVIVED, "pose_sha256": "abc",
+    }
+    v.add_contender(base)
+    v.add_contender(dict(base, vina_3aic_kcal=-8.3))
+    assert v.get_count() == 1
+    with csv_path.open(newline="", encoding="utf-8") as fh:
+        csv_rows = list(csv.DictReader(fh))
+    assert len(csv_rows) == 1
+    assert float(csv_rows[0]["vina_3aic_kcal"]) == pytest.approx(-8.3)
+
+    # 3. 39 scrambled permutations in falsification_benchmark.json match SQLite real 1SMD scores
+    fb = json.loads((REPO_ROOT / "demo_data" / "results" / "falsification_benchmark.json").read_text(encoding="utf-8"))
+    conn = sqlite3.connect(f"file:{REPO_ROOT / 'data' / 'foundry_contenders.sqlite'}?mode=ro", uri=True)
+    db_1smd = dict(
+        conn.execute(
+            "SELECT contender_id, vina_1smd_kcal FROM contenders WHERE falsification_status = 'SCRAMBLED_NULL_CONTROL'"
+        ).fetchall()
+    )
+    conn.close()
+    perms = fb["scrambled_null_test"]["permutations"]
+    assert len(perms) == 39
+    assert not all(p["vina_1smd_kcal"] == -7.0 for p in perms)
+    for p in perms:
+        assert p["vina_1smd_kcal"] == pytest.approx(db_1smd[p["contender_id"]])
+
+    # 4. Production python files contain no hardcoded /usr/bin/vina or world-shared /tmp/foundry_* paths
+    for py_path in list(REPO_ROOT.glob("*.py")) + list((REPO_ROOT / "scripts").glob("*.py")):
+        txt = py_path.read_text(encoding="utf-8")
+        assert "/usr/bin/vina" not in txt, f"Hardcoded /usr/bin/vina in {py_path.name}"
+        assert "/tmp/foundry_" not in txt, f"Shared /tmp dir in {py_path.name}"
+
+    # 5. Disproof script fails cleanly to NOT_COMPUTED instead of substituting fallback literals
+    spec = importlib.util.spec_from_file_location(
+        "disproof_p0", str(REPO_ROOT / "scripts" / "run_exhaustive_disproof.py")
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod._read_vina_score(tmp_path / "missing.pdbqt") is None
+    monkeypatch.setattr(mod, "_query_vault_affinity", lambda seq: None)
+    assert mod.evaluate_angle9_lysozyme_counter_screen()["classification"] == "NOT_COMPUTED"
+    assert mod.evaluate_angle10_linear_control()["classification"] == "NOT_COMPUTED"
