@@ -374,13 +374,31 @@ def main():
             }
 
     pareto_rec = contender_records.get("CAHWRPWHC", wt_rec)
+    # The key name is stale and is kept because consumers look this record up
+    # by it. Without this annotation a regeneration of
+    # falsification_benchmark.json silently drops the disclosure the committed
+    # file carries, which is how the file came to read as though the wild type
+    # were the campaign lead.
+    LEAD_CHAMPION_ANNOTATION = {
+        "role": "the wild type parent, not the candidate this campaign pursued",
+        "note": (
+            "The key name is kept because consumers look this record up by it. "
+            "It holds the wild type CPHWRPWHC, which scripts/run_real_campaign.py "
+            "builds this record from, and which "
+            "notebooks/SOP_01_Biophysical_Falsification_Protocol.ipynb plots as WT. "
+            "The candidate this campaign pursued is the P2A mutant CAHWRPWHC, under "
+            "pareto_champion. Reading this record as the campaign lead inverts the "
+            "comparison: its -8.062 kcal/mol on 3AIC is the baseline the pursued "
+            "candidate is measured against, not the result."
+        ),
+    }
     champ_fields = ("sequence", "vina_3aic_kcal", "vinardo_3aic_kcal", "ligand_efficiency", "vina_1smd_kcal", "selectivity_ddg", "openmm_relaxed_kj", "ss_bond_angstrom", "pose_sha256")
     benchmark_data = {
         "benchmark_version": "3.0 (100% Real Empirical Physics)",
         "author": "Dr. Roi Castrellon, DDS (DrNemo Oral Biophysics Research)",
         "target_3aic_grid": {"center": list(TARGET_COORDS["3AIC"]["center"]), "size": [28.0, 28.0, 28.0]},
         "target_1smd_grid": {"center": list(TARGET_COORDS["1SMD"]["center"]), "size": [28.0, 28.0, 28.0]},
-        "lead_champion": {k: wt_rec[k] for k in champ_fields},
+        "lead_champion": {**{k: wt_rec[k] for k in champ_fields}, **LEAD_CHAMPION_ANNOTATION},
         "pareto_champion": {k: pareto_rec[k] for k in champ_fields},
         "co_crystal_control": calib_res,
         "linear_control": {"sequence": linear_res["sequence"], "vina_3aic_kcal": linear_res["vina_3aic_kcal"], "vinardo_3aic_kcal": linear_res["vinardo_3aic_kcal"], "cyclization_delta_kcal": round(linear_res["vina_3aic_kcal"] - wt_vina, 3), "pose_sha256": linear_res["pose_sha256"]},

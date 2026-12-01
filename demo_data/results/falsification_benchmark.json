@@ -13,6 +13,7 @@
   },
   "lead_champion": {
     "sequence": "CPHWRPWHC",
+    "role": "the wild type parent, not the candidate this campaign pursued",
     "vina_3aic_kcal": -8.062,
     "vinardo_3aic_kcal": -4.208,
     "ligand_efficiency": 0.094,
@@ -20,7 +21,8 @@
     "selectivity_ddg": -0.16,
     "openmm_relaxed_kj": -1165.5,
     "ss_bond_angstrom": 2.06,
-    "pose_sha256": "382a87f288598d07d3dfacb529ed9411180637fa7af2f1b0744e7d4a78b6a607"
+    "pose_sha256": "382a87f288598d07d3dfacb529ed9411180637fa7af2f1b0744e7d4a78b6a607",
+    "note": "The key name is kept because consumers look this record up by it. It holds the wild type CPHWRPWHC, which scripts/run_real_campaign.py builds this record from, and which notebooks/SOP_01_Biophysical_Falsification_Protocol.ipynb plots as WT. The candidate this campaign pursued is the P2A mutant CAHWRPWHC, under pareto_champion. Reading this record as the campaign lead inverts the comparison: its -8.062 kcal/mol on 3AIC is the baseline the pursued candidate is measured against, not the result."
   },
   "pareto_champion": {
     "sequence": "CAHWRPWHC",
