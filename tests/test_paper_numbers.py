@@ -981,3 +981,85 @@ def test_the_live_classifier_renames_rather_than_rescues_the_eighteen_survivors(
     assert not not_stephan, (
         "every verdict disagreement should sit on a row that fails the Stephan gate, "
         f"which is the one rule the two chains differed on; these do not: {not_stephan}")
+
+
+def test_the_paper_discloses_that_the_two_chains_it_names_were_unified_away():
+    """The attribution in 3.10b obliges a disclosure in the same paragraph.
+
+    The tests above tie classify_contender to the hunter transcription, so they
+    fail when the code drifts. None of them reads the paper, so deleting the
+    paragraph's disclosure of the unification leaves them green: checked by
+    removing all 490 characters of it and watching all three still pass. This
+    test supplies the missing direction.
+
+    It is scoped to the one paragraph and ties each claim to the sentence that
+    carries it, because a token present somewhere in a file this size is not a
+    disclosure. The two live counts are recomputed from classify_contender
+    rather than matched as strings, so repairing the rename fails this test and
+    names the sentence to rewrite instead of quietly invalidating it.
+    """
+    import re
+    import sys
+
+    sys.path.insert(0, str(REPO_ROOT))
+    from vault import classify_contender, STATUS_SURVIVED, LEGACY_SURVIVED_STATUSES
+
+    paper = (REPO_ROOT / "paper" / "negative_result_GTF-SI.md").read_text(encoding="utf-8")
+    anchor = "the column was not produced by one classifier"
+    paras = [p for p in paper.split("\n") if anchor in p]
+    assert len(paras) == 1, (
+        f"expected one paragraph containing {anchor!r}; found {len(paras)}, so this "
+        "test can no longer tell which paragraph carries the attribution")
+    para = paras[0]
+    sentences = re.split(r"(?<=[.;:])\s+", para)
+
+    # The obligation exists only because the paragraph attributes a count to a
+    # named script. If that attribution ever goes, so does the need to disclose.
+    if "scripts/run_campaign.py" not in para:
+        return
+
+    gone = [s for s in sentences if "classify_contender" in s
+            and any(k in s for k in ("no longer exist", "any more", "unified"))]
+    assert gone, (
+        "section 3.10b attributes a reproduction count to scripts/run_campaign.py, "
+        "but no sentence in that paragraph says the chain was unified into "
+        "classify_contender and no longer exists there; a reader who clones the "
+        "repository cannot reproduce the 212 from the file the paragraph names")
+
+    rows = list(csv.DictReader(LEDGER.open(encoding="utf-8")))
+    nonscram = [r for r in rows if not r["contender_id"].startswith("scrambled")]
+    live = {}
+    for r in nonscram:
+        status, _ = classify_contender(
+            r["vina_3aic_kcal"], r["selectivity_ddg"], r["ss_bond_angstrom"],
+            r["q_ph60"], r["delta_q_stephan"], r["protease_sites"])
+        live[r["contender_id"]] = (r["falsification_status"], status)
+    disagree = sum(1 for stored, got in live.values() if stored != got)
+    renames = sum(1 for stored, got in live.values()
+                  if stored != got and stored in LEGACY_SURVIVED_STATUSES
+                  and got == STATUS_SURVIVED)
+
+    # Each count is read out of the clause that attributes it, not merely found
+    # somewhere in the sentence: this sentence already carries 93, 75 and 221, so
+    # presence proves nothing. Renaming STATUS_SURVIVED back to CORROBORATED
+    # passed an earlier version of this test for exactly that reason.
+    m_dis = re.search(r"disagrees[^.]{0,80}?\bon (\d+) of the (\d+)", para)
+    m_ren = re.search(r"further (\d+)", para)
+    assert m_dis and m_ren, (
+        "the paragraph no longer states the live disagreement count in a form this "
+        f"test can read; classify_contender disagrees on {disagree} of "
+        f"{len(nonscram)} rows, {renames} of them renames, and the sentence must "
+        "say so")
+    assert (int(m_dis.group(1)), int(m_dis.group(2))) == (disagree, len(nonscram)), (
+        f"the paragraph says classify_contender disagrees with the stored column on "
+        f"{m_dis.group(1)} of the {m_dis.group(2)} non-scrambled rows; it now "
+        f"disagrees on {disagree} of {len(nonscram)}")
+    assert int(m_ren.group(1)) == renames, (
+        f"the paragraph says a further {m_ren.group(1)} rows differ only by the "
+        f"retired label; {renames} now do, so the rename has been repaired or "
+        "changed and the sentence no longer describes the code")
+    claim = [s for s in sentences if "rename" in s]
+    assert any("CORROBORATED" in s and STATUS_SURVIVED in s for s in claim), (
+        "the sentence calling the difference a rename does not name both status "
+        "strings, so a reader cannot tell which label was retired and which "
+        "replaced it")
