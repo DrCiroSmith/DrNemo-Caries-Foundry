@@ -215,3 +215,30 @@ rather than papered over:
    the validator tells you whether what arrived is what the package expects.
 
 If a check fails, send me the error. Do not edit the thresholds to get past it.
+
+## Reaching the primary test without running all of tier 2
+
+The primary pre-registered test is the reference scaffold against null B, and null B
+is docked in tier 2. Tier 2 as registered is three docking seeds over 78 null members,
+so 234 runs, of which the November run completed 31: all of them null A at seed 1 and
+none of them null B. At the 585.8 s per run that run averaged, the rest of tier 2 is
+about 33 hours.
+
+Null B at seed 1 alone is 39 runs, about 6.3 hours, and it gives the primary test on
+exactly the footing the corrected secondary test uses, because the analysis restricts
+every null test to the seeds both sides actually hold:
+
+    git pull
+    cd retarget_gtfb
+    python3 run_docking.py --tiers 2 --only-kinds null_b --only-dock-seeds 1 --cpu 16
+    python3 analyze.py
+
+Add `--dry-run` first if you want to see the 39 runs listed without docking any.
+
+The narrowing flags do not change anything registered. The tiers are built exactly as
+before and narrowing happens afterwards, so every run keeps the identity, key and
+output path it would have had, and every run left out stays pending under that same
+identity. Re-run without the flags to dock the remainder whenever you want it.
+
+Run `python3 analyze.py` afterwards in any case: the committed `out/analysis.json`
+predates the analysis fixes and `out/SUPERSEDED.md` says what is wrong with it.

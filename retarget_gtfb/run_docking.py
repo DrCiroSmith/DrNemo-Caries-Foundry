@@ -802,6 +802,24 @@ IDENTITY_FIELDS = ("kind", "id", "receptor_id", "protonation", "box_id",
                    "dock_seed", "conformer_seed", "exhaustiveness", "receptor_tag")
 
 
+def narrow_jobs(jobs: list[dict], kinds: list[str],
+                dock_seeds: list[int]) -> list[dict]:
+    """Keep the jobs matching the given kinds and docking seeds, in their original order.
+
+    This narrows which of the already-built jobs are docked in one invocation. It never
+    builds, reorders or alters a job, so every job it returns carries the same identity,
+    key and output path it would have had in the unnarrowed run, and every job it drops
+    stays pending under that identity. The field is dock_seed: the first version of this
+    read j["seed"], which no job has.
+    """
+    out = jobs
+    if kinds:
+        out = [j for j in out if j["kind"] in kinds]
+    if dock_seeds:
+        out = [j for j in out if int(j["dock_seed"]) in dock_seeds]
+    return out
+
+
 def identity(j: dict) -> str:
     return "|".join([str(j["kind"]), str(j["id"]), str(j["receptor_id"]),
                      str(j["protonation"]), str(j["box_id"]),
@@ -934,6 +952,19 @@ def main() -> int:
                          "the calcium control and is skipped automatically if the "
                          "Ca-retained receptor could not be built or this Vina build "
                          "refused it; out/boxes.json records why.")
+    ap.add_argument("--only-kinds", default="",
+                    help="comma-separated run kinds to keep out of the selected tiers, "
+                         "for example null_b. The tiers are built exactly as registered "
+                         "and this only narrows which of their runs are docked now, so "
+                         "the remainder stays pending and can be docked later under the "
+                         "same identities. Use it to reach one arm of a long tier "
+                         "without reordering or re-registering anything.")
+    ap.add_argument("--only-dock-seeds", default="",
+                    help="comma-separated docking seeds to keep, narrowing the selection "
+                         "the same way. Pair it with --only-kinds to dock one arm at one "
+                         "seed. Whether the result can be compared against another arm "
+                         "is decided by the analysis, which restricts every null test to "
+                         "the seeds both sides actually hold.")
     ap.add_argument("--cpu", type=int, default=CONFIG["docking"]["cpu"])
     ap.add_argument("--check-naming", action="store_true",
                     help="run the naming and provenance checks and stop. No Vina, no "
@@ -1001,6 +1032,25 @@ def main() -> int:
                 elif "key" in rec:  # a file written before identity existed
                     done.add(rec["key"].split("|", 1)[-1])
     todo = [j for j in jobs if identity(j) not in done]
+
+    # Narrowing happens here, after the tiers are built and deduplicated and after the
+    # resume set is applied, so it cannot change any job's identity, key or path: it only
+    # decides which of the already-determined runs are docked in this invocation. A run
+    # left out stays pending under the same identity. Nothing registered changes.
+    kinds = [k.strip() for k in args.only_kinds.split(",") if k.strip()]
+    dseeds = [int(x) for x in args.only_dock_seeds.split(",") if x.strip()]
+    if kinds or dseeds:
+        before = len(todo)
+        todo = narrow_jobs(todo, kinds, dseeds)
+        print(f"\n  Narrowed to {len(todo)} of the {before} pending runs"
+              + (f", kinds {','.join(kinds)}" if kinds else "")
+              + (f", docking seeds {','.join(str(x) for x in dseeds)}" if dseeds else "")
+              + ".")
+        print("  The rest of the selected tiers stay pending under unchanged identities; "
+              "re-run without the narrowing flags to dock them.")
+        if not todo:
+            print("  Nothing matches. Check the kind names against out/results.jsonl: "
+                  "calibration, contender, null_a, null_b, off_target.")
 
     print(f"\n{len(jobs)} distinct docking runs in tiers {tiers}; "
           f"{len(done)} already recorded; {len(todo)} to run.")

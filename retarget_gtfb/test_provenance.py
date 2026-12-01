@@ -23,6 +23,7 @@ files out of the repository and shows the check catching them.
 Run with: python3 -m pytest retarget_gtfb/test_provenance.py -q
 """
 from __future__ import annotations
+import importlib
 
 import hashlib
 import importlib.util
@@ -2094,3 +2095,93 @@ def test_the_redocking_rmsd_is_not_labelled_as_more_than_it_is():
         "makes a failing value usable and a passing value not")
     assert not re.search(r'"note":[^}]*"symmetry-corrected:', src), (
         "the note still asserts the value is the symmetry-corrected r.m.s.d.")
+
+
+def _jobs_without_a_receptor(tiers):
+    """build_jobs over synthetic boxes, so the plan can be checked without a receptor.
+
+    file_tag falls back to a placeholder when the path does not exist, which is what
+    makes this possible on a machine that never ran the docking.
+    """
+    rd = importlib.import_module("run_docking")
+    boxes = {
+        "centre": [-10.873, 18.53, 7.31],
+        "boxes": {"wide_28": {"size": [28.0, 28.0, 28.0]},
+                  "tight_auto": {"size": [23.0, 19.5, 21.0]}},
+        "receptor_pdbqt": "receptor/absent.pdbqt",
+        "native_ligand_pdbqt": "receptor/absent_native.pdbqt",
+        "calcium_condition": {"usable": False},
+    }
+    return rd.build_jobs(boxes, tiers)
+
+
+def test_narrowing_a_tier_changes_which_runs_happen_and_never_what_they_are():
+    """The runner had only --tiers, so reaching one arm of tier 2 meant running all 234.
+
+    A narrowing flag is only safe if it cannot alter a job. These assertions are the
+    reason to trust it: the result is a subset of the same job objects, in order, with
+    identical identities. The first version of the filter read j["seed"], which no job
+    has, and would have raised on first use.
+    """
+    import json
+    rd = importlib.import_module("run_docking")
+    jobs = _jobs_without_a_receptor([2])
+    assert jobs, "tier 2 built no jobs at all"
+    kept = rd.narrow_jobs(jobs, ["null_b"], [1])
+    assert kept, "narrowing to null_b at seed 1 kept nothing"
+    ids = [rd.identity(j) for j in jobs]
+    kept_ids = [rd.identity(j) for j in kept]
+    assert set(kept_ids) <= set(ids), "narrowing invented a job identity"
+    assert kept_ids == [i for i in ids if i in set(kept_ids)], (
+        "narrowing reordered the jobs, so output paths and resume behaviour could differ "
+        "from the unnarrowed run")
+    assert all(j["kind"] == "null_b" and int(j["dock_seed"]) == 1 for j in kept)
+    assert rd.narrow_jobs(jobs, ["no_such_kind"], []) == [], (
+        "an unmatched kind has to yield nothing rather than silently everything")
+    assert rd.narrow_jobs(jobs, [], []) == jobs, (
+        "no flags has to mean no narrowing, or an ordinary run would be filtered")
+
+
+def test_the_primary_test_is_one_arm_of_tier_2_not_a_later_tier():
+    """PROTOCOL.md 4.1b said the nulls run in tiers 2, 5 and 6, and I repeated it.
+
+    null_b is registered in tier 2, so the primary pre-registered test is reachable by
+    docking one arm of a tier that has already been started, not by running a later
+    tier. Tier 5 holds no null member at all. Reporting the wrong tier changes what the
+    run is said to cost, so the arithmetic is pinned here.
+    """
+    import json
+    rd = importlib.import_module("run_docking")
+    seqs = json.loads((HERE / "sequences.json").read_text())
+    cfg = json.loads((HERE / "config.json").read_text())
+    d = cfg.get("docking", cfg)
+    null_seeds = d.get("seeds_for_null_sets") or cfg.get("seeds_for_null_sets")
+    n_a = len(seqs["null_a_wt_permutations"])
+    n_b = len(seqs["null_b_lead_permutations"])
+
+    t2 = _jobs_without_a_receptor([2])
+    assert {j["kind"] for j in t2} == {"null_a", "null_b"}, (
+        "tier 2 is the two composition-matched null sets and nothing else")
+    assert len(t2) == len(null_seeds) * (n_a + n_b) == 234, (
+        f"tier 2 is {len(null_seeds)} seeds over {n_a} + {n_b} null members; "
+        f"build_jobs produced {len(t2)}")
+    at_seed_1 = rd.narrow_jobs(t2, ["null_b"], [1])
+    assert len(at_seed_1) == n_b == 39, (
+        f"null B at seed 1 is {n_b} runs; narrowing produced {len(at_seed_1)}")
+
+    t5 = _jobs_without_a_receptor([5])
+    assert not [j for j in t5 if j["kind"].startswith("null")], (
+        "tier 5 contains a null member, so 4.1b's original wording was right after all "
+        "and this correction has to be revisited")
+
+    text = (HERE / "PROTOCOL.md").read_text()
+    assert "tiers 2, 3, 4 and 6" in text, (
+        "4.1b has to name the tiers the nulls are actually docked in")
+    # The amendment log quotes the old wording on purpose, so only the body counts.
+    body = [l for l in text.splitlines() if not l.startswith("|")]
+    assert not [l for l in body if "nulls are docked in tiers 2, 5 and 6" in l], (
+        "the body of the protocol still asserts the wrong tiers outside the log")
+    assert [l for l in text.splitlines()
+            if l.startswith("|") and "tiers 2, 5 and 6" in l], (
+        "the log no longer records what the wording used to be, so the correction "
+        "cannot be checked against it")
