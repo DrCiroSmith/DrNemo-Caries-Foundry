@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -30,6 +31,30 @@ sys.path.insert(0, str(REPO))
 from provenance import audit  # noqa: E402
 
 BASELINE = REPO / "data" / "provenance_baseline.json"
+_SKIP_DIRS = {".git", "__pycache__", ".venv", ".pytest_cache", "node_modules"}
+
+
+def _iter_pdbqt_files(root: Path):
+    """Pruned os.walk collection of *.pdbqt paths, following non-cyclic symlinks safely."""
+    found = []
+    seen_dirs = set()
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=True):
+        try:
+            st = os.stat(dirpath)
+            dir_key = (st.st_dev, st.st_ino)
+        except OSError:
+            dirnames[:] = []
+            continue
+        if dir_key in seen_dirs:
+            dirnames[:] = []
+            continue
+        seen_dirs.add(dir_key)
+        dirnames[:] = [d for d in dirnames if d not in _SKIP_DIRS]
+        for fname in filenames:
+            if fname.lower().endswith(".pdbqt"):
+                found.append(os.path.join(dirpath, fname))
+    found.sort()
+    return found
 
 
 def _display(path: str) -> str:
@@ -56,7 +81,7 @@ def main() -> int:
     # one. Before this, "--root ." reached the display code with relative paths
     # and crashed there.
     root = Path(args.root).resolve() if args.root else REPO
-    paths = [p for p in sorted(root.rglob("*.pdbqt")) if ".git" not in p.parts]
+    paths = _iter_pdbqt_files(root)
     baseline = {}
     if not args.no_baseline and BASELINE.exists():
         baseline = json.loads(BASELINE.read_text())
@@ -86,8 +111,9 @@ def main() -> int:
             print(f"           {_display(f)}")
 
     for g in soft:
+        rid_label = g['run_ids'][0][:12] if g['run_ids'] else '<none>'
         print(f"\n  NOTE   one run written under {len(g['files'])} names, "
-              f"run id {g['run_ids'][0][:12]}. Transparent, but pick one name.")
+              f"run id {rid_label}. Transparent, but pick one name.")
         for f in g["files"]:
             print(f"           {f}")
 

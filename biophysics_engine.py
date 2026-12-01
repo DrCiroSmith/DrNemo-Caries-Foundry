@@ -11,15 +11,17 @@ Zero synthetic formulas, zero mock shortcuts:
 - OpenMM all-atom Amber14 (amber14-all.xml + implicit/gbn2.xml) isolated ligand-only steric minimization, capped at 200 iterations
 - Solubility Shield: Donnan equilibrium (Q_pH6 <= +4.0) & Stephan acid-switch (Delta Q >= +1.0)
 """
-import os
-import sys
-import shutil
 import hashlib
-import subprocess
 import math
-import numpy as np
+import os
+import shutil
+import subprocess
+import sys
 from pathlib import Path
-from typing import Dict, Any, Tuple, Optional
+from typing import Any, Dict, List, Optional, Tuple
+
+import numpy as np
+from scipy.optimize import linear_sum_assignment
 
 import provenance as prov
 
@@ -479,3 +481,148 @@ def relax_with_openmm(pdb_path: str, temp_k: float = 310.15) -> float:
     state = simulation.context.getState(getEnergy=True)
     energy_kj = state.getPotentialEnergy().value_in_unit(unit.kilojoules_per_mole)
     return round(energy_kj, 2)
+
+
+GLUE_ATOM_TYPES = frozenset({"G", "G0", "G1", "G2", "G3"})
+HYDROGEN_ATOM_TYPES = frozenset({"H", "HD", "HS"})
+
+
+def parse_pdbqt_heavy_atoms(path: str | Path, mode: int = 1) -> Tuple[np.ndarray, List[str]]:
+    """Parse heavy atoms for a given MODEL (default 1), excluding H and Meeko G0..G3 glue."""
+    coords: List[List[float]] = []
+    elements: List[str] = []
+    cur_mode = 0
+    seen_model = False
+    with open(path, "r", encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            if line.startswith("MODEL"):
+                seen_model = True
+                cur_mode += 1
+                if cur_mode > mode:
+                    break
+                continue
+            if line.startswith("ENDMDL"):
+                if seen_model and cur_mode >= mode:
+                    break
+                continue
+            if not line.startswith(("ATOM", "HETATM")):
+                continue
+            if seen_model and cur_mode != mode:
+                continue
+            atype = line[76:79].strip().upper()
+            tail = atype or line[12:16].strip().upper()
+            if atype in GLUE_ATOM_TYPES or (not atype and line[12:16].strip().upper() in GLUE_ATOM_TYPES):
+                continue
+            el = tail[0] if tail else "C"
+            if el == "A":
+                el = "C"
+            if el == "H" or atype in HYDROGEN_ATOM_TYPES:
+                continue
+            coords.append([float(line[30:38]), float(line[38:46]), float(line[46:54])])
+            elements.append(el)
+    if not coords:
+        return np.empty((0, 3), dtype=float), []
+    return np.asarray(coords, dtype=float), elements
+
+
+def _kabsch_rotation(src_centered: np.ndarray, dst_centered: np.ndarray) -> np.ndarray:
+    """Proper SO(3) rotation R (det=+1) minimizing ||src_centered @ R.T - dst_centered||_F."""
+    cov = src_centered.T @ dst_centered
+    u, _, vt = np.linalg.svd(cov)
+    d = 1.0 if np.linalg.det(vt.T @ u.T) >= 0.0 else -1.0
+    return vt.T @ np.diag([1.0, 1.0, d]) @ u.T
+
+
+def _assign_by_element(
+    a: np.ndarray, ea: List[str], b: np.ndarray, eb: List[str]
+) -> Tuple[float, int, np.ndarray, np.ndarray]:
+    """Minimum-cost element-preserving Hungarian pairing; returns (sum_sq, paired, idx_a, idx_b)."""
+    total = 0.0
+    idx_a_all: List[int] = []
+    idx_b_all: List[int] = []
+    for el in sorted(set(ea) & set(eb)):
+        ia = [i for i, e in enumerate(ea) if e == el]
+        ib = [i for i, e in enumerate(eb) if e == el]
+        pa = a[ia]
+        pb = b[ib]
+        cost = np.sum((pa[:, None, :] - pb[None, :, :]) ** 2, axis=2)
+        rows, cols = linear_sum_assignment(cost)
+        total += float(cost[rows, cols].sum())
+        idx_a_all.extend(ia[r] for r in rows)
+        idx_b_all.extend(ib[c] for c in cols)
+    return total, len(idx_a_all), np.asarray(idx_a_all, dtype=int), np.asarray(idx_b_all, dtype=int)
+
+
+def compute_symmetry_corrected_rmsd(
+    coords_a: np.ndarray,
+    coords_b: np.ndarray,
+    elem_a: Optional[List[str]] = None,
+    elem_b: Optional[List[str]] = None,
+    align_kabsch: bool = False,
+) -> float:
+    """Symmetry-corrected heavy-atom RMSD via optimal element-wise Hungarian matching.
+
+    When align_kabsch is True, optimizes over proper SO(3) rotations (det=+1) and
+    translations seeded from identity plus the 4 proper principal-axis frames.
+    """
+    a = np.asarray(coords_a, dtype=float)
+    b = np.asarray(coords_b, dtype=float)
+    if a.ndim != 2 or b.ndim != 2 or a.shape[0] == 0 or b.shape[0] == 0 or a.shape[1] != 3 or b.shape[1] != 3:
+        raise ValueError("Coordinate arrays must be non-empty 2D (N, 3) arrays")
+    if not (np.all(np.isfinite(a)) and np.all(np.isfinite(b))):
+        raise ValueError("Coordinate arrays must contain only finite values")
+    ea = list(elem_a) if elem_a is not None else ["C"] * len(a)
+    eb = list(elem_b) if elem_b is not None else ["C"] * len(b)
+    if len(ea) != len(a) or len(eb) != len(b):
+        raise ValueError("Element list lengths must match coordinate array lengths")
+
+    if not align_kabsch:
+        total, paired, _, _ = _assign_by_element(a, ea, b, eb)
+        if paired == 0:
+            raise ValueError("No atoms share an element symbol between structures")
+        return float(math.sqrt(max(0.0, total) / paired))
+
+    ca = a - a.mean(axis=0)
+    cb = b - b.mean(axis=0)
+
+    # Seed proper SO(3) frames: identity + 4 proper principal-axis sign flips
+    seeds = [np.eye(3)]
+    if len(ca) >= 2 and len(cb) >= 2:
+        ua, _, _ = np.linalg.svd(ca.T @ ca)
+        ub, _, _ = np.linalg.svd(cb.T @ cb)
+        if np.linalg.det(ua) < 0:
+            ua[:, -1] *= -1.0
+        if np.linalg.det(ub) < 0:
+            ub[:, -1] *= -1.0
+        for signs in ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)):
+            seeds.append(ua @ np.diag(signs) @ ub.T)
+
+    best_rmsd = float("inf")
+    for r0 in seeds:
+        r_cur = r0
+        shift_b = cb.mean(axis=0) - cb.mean(axis=0)  # zero; refined onto matched subset after first assignment
+        t_off = a.mean(axis=0) - b.mean(axis=0) @ r_cur.T
+        prev_pairs = None
+        for it in range(10):
+            b_rot = b @ r_cur.T + t_off
+            total, paired, ia, ib = _assign_by_element(a, ea, b_rot, eb)
+            if paired == 0:
+                raise ValueError("No atoms share an element symbol between structures")
+            key = tuple(zip(ia.tolist(), ib.tolist()))
+            a_sub = a[ia]
+            b_sub = b[ib]
+            mu_a = a_sub.mean(axis=0)
+            mu_b = b_sub.mean(axis=0)
+            a_sub_c = a_sub - mu_a
+            b_sub_c = b_sub - mu_b
+            r_new = _kabsch_rotation(b_sub_c, a_sub_c)
+            diff = b_sub_c @ r_new.T - a_sub_c
+            rmsd = float(math.sqrt(max(0.0, float(np.sum(diff * diff)) / paired)))
+            if rmsd < best_rmsd:
+                best_rmsd = rmsd
+            r_cur = r_new
+            t_off = mu_a - mu_b @ r_cur.T
+            if key == prev_pairs:
+                break
+            prev_pairs = key
+    return best_rmsd

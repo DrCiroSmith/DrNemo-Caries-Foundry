@@ -17,3 +17,5 @@ nbconvert==7.17.2
 ipykernel==7.4.0
 gemmi==0.7.5
 playwright==1.65.2
+hypothesis==6.170.27
+z3-solver==4.15.4.0

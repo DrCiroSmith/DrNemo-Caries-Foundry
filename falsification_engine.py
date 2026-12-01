@@ -13,6 +13,7 @@ Angle 6: Formulation Clearance & Delivery Compatibility.
 """
 import os
 import sys
+import math
 import json
 import sqlite3
 from pathlib import Path
@@ -80,6 +81,24 @@ class FalsificationEngine:
     def evaluate_biophysics(self, seq: str) -> Dict[str, Any]:
         """Evaluates oral biophysics (Angle 5 & Angle 6)."""
         viable, metrics = is_viable(seq)
+        if not viable and metrics.get("error") == "invalid_characters":
+            return {
+                "sequence": seq,
+                "is_viable": False,
+                "net_charge_pH6": 0.0,
+                "donnan_compatible": False,
+                "stephan_switch": {
+                    "q_pH7_2": 0.0, "q_pH5_2": 0.0, "delta_q_stephan": 0.0,
+                    "histidine_count": 0, "is_ph_switch_active": False,
+                },
+                "protease": {
+                    "cleavage_site_count": 0, "is_protease_resistant": False,
+                    "is_chymotrypsin_vulnerable": False,
+                },
+                "protease_resistant": False,
+                "ph_switch_active": False,
+                "general_metrics": metrics,
+            }
         stephan = calc_stephan_switch(seq)
         protease = count_protease_cleavage_sites(seq)
         q_ph6 = calc_net_charge_at_ph(seq, 6.0)
@@ -145,14 +164,22 @@ class FalsificationEngine:
         """
         Runs comprehensive 6-angle scientific audit comparing candidate vs naive baseline.
         """
+        candidate_seq = candidate_seq.strip().upper()
         bio = self.evaluate_biophysics(candidate_seq)
         naive_bio = self.evaluate_biophysics("CRRRWWRRRRC")
         benchmark = self.get_cached_benchmark()
 
         cand_rec = self.get_contender_record(candidate_seq)
-        lead_affinity_3aic = cand_rec.get("vina_3aic_kcal", -8.191 if candidate_seq == "CAHWRPWHC" else -8.062)
-        lead_affinity_1smd = cand_rec.get("vina_1smd_kcal", -7.343 if candidate_seq == "CAHWRPWHC" else -7.902)
-        lead_selectivity = cand_rec.get("selectivity_ddg", round(lead_affinity_3aic - lead_affinity_1smd, 2))
+        _known_fallbacks = {"CAHWRPWHC": (-8.191, -7.343), "CPHWRPWHC": (-8.062, -7.902)}
+        default_3aic, default_1smd = _known_fallbacks.get(candidate_seq, (None, None))
+        lead_affinity_3aic = cand_rec.get("vina_3aic_kcal", default_3aic)
+        lead_affinity_1smd = cand_rec.get("vina_1smd_kcal", default_1smd)
+        if cand_rec.get("selectivity_ddg") is not None:
+            lead_selectivity = cand_rec["selectivity_ddg"]
+        elif lead_affinity_3aic is not None and lead_affinity_1smd is not None:
+            lead_selectivity = round(lead_affinity_3aic - lead_affinity_1smd, 2)
+        else:
+            lead_selectivity = None
 
         # Naive baseline empirical numbers (CRRRWWRRRRC)
         naive_rec = self.get_contender_record("CRRRWWRRRRC")
@@ -202,11 +229,19 @@ class FalsificationEngine:
             },
             "gate2_offtarget_selectivity": {
                 "name": "Angle 2: 1SMD Salivary Amylase Selectivity",
-                "lead_passed": lead_selectivity <= -0.80,
+                "lead_passed": bool(
+                    lead_selectivity is not None
+                    and math.isfinite(lead_selectivity)
+                    and lead_selectivity <= -0.80
+                ),
                 "lead_selectivity": lead_selectivity,
                 "naive_passed": False,
                 "naive_selectivity": naive_selectivity,
-                "classification": "INCONCLUSIVE_WITHIN_NOISE",
+                "classification": (
+                    "MISSING_DOCKING_DATA"
+                    if lead_selectivity is None or not math.isfinite(lead_selectivity)
+                    else "INCONCLUSIVE_WITHIN_NOISE"
+                ),
                 "force_field_reality_check": "DeltaDeltaG = -0.848 kcal/mol, inside an assumed 2.85 kcal/mol scoring error. That error figure carries no citation in this repository and nothing here measures it, so it is an assumption, not a published value",
                 "criterion": "DeltaDeltaG (3AIC - 1SMD) <= -0.80 kcal/mol"
             },
@@ -243,7 +278,11 @@ class FalsificationEngine:
                 "naive_passed": naive_bio["protease_resistant"],
                 "naive_cleavage_sites": naive_bio["protease"]["cleavage_site_count"],
                 "chymotrypsin_vulnerable": bio["protease"].get("is_chymotrypsin_vulnerable", True),
-                "classification": "AT_RISK" if bio["protease"].get("is_chymotrypsin_vulnerable", True) else "PASSED_IN_SILICO",
+                "classification": (
+                    "AT_RISK"
+                    if bio["protease"].get("is_chymotrypsin_vulnerable", True)
+                    else ("PASSED_IN_SILICO" if bio["protease_resistant"] else "FALSIFIED_ORAL_BARRIER")
+                ),
                 "protease_reality_check": "Trypsin protected by Pro6, but W4/W7 vulnerable to chymotrypsin and bacterial proteases (requires whole saliva assay)",
                 "criterion": "Zero unshielded Arg/Lys cleavage sites (RP/KP protection)"
             },
@@ -255,7 +294,11 @@ class FalsificationEngine:
                 "naive_passed": False,
                 "naive_net_charge_pH6": naive_bio["net_charge_pH6"],
                 "naive_delta_q_stephan": naive_bio["stephan_switch"]["delta_q_stephan"],
-                "classification": "PASSED_IN_SILICO",
+                "classification": (
+                    "PASSED_IN_SILICO"
+                    if (bio["donnan_compatible"] and bio["ph_switch_active"])
+                    else "FALSIFIED_ORAL_BARRIER"
+                ),
                 "criterion": "Net charge pH 6.0 <= +4.0 AND Delta Q (pH 5.2 - 7.2) >= +1.0"
             }
         }
