@@ -518,3 +518,84 @@ def test_the_benchmark_sheet_does_not_advertise_mmff94_as_a_component():
         "without saying the outcome is unrecorded")
     assert "MMFF94 attempted" in text, (
         "FALSIFICATION_BENCHMARK.md no longer says MMFF94 is only attempted")
+
+
+# The battery's summary counter, derived from the page's own tags.
+#
+# test_the_page_carries_no_pass_tag above asserts that none of the twelve angle
+# tags reads PASSED. It passed for weeks while the counter directly under the
+# section heading still read "1 Passed - 6 Inconclusive - 1 At Risk - 3 Negative
+# - 1 Not Computed": stale on the pass count and missing a whole category. The
+# zero-passes correction reached the verdict paragraph, the README, the dashboard
+# and both angle cards, and never reached the first number a reader meets. A
+# guard pinned to the tags does not guard a sentence about the tags, so this
+# derives the counter from the tags the way the README test derives its verdict
+# from the README table.
+
+PAGE_TAG_CATEGORY = {
+    "CALIBRATION FAILED": "Negative",
+    "POSE NOT REPRODUCIBLE": "Negative",
+    "NO HOTSPOT": "Negative",
+    "INCONCLUSIVE": "Inconclusive",
+    "INCONCLUSIVE (H0)": "Inconclusive",
+    "AT RISK": "At Risk",
+    "NOT COMPUTED": "Not Computed",
+    "ARITHMETIC ONLY": "Composition Arithmetic Only",
+}
+
+
+def _page_angle_tags():
+    """The twelve angle status tags, as (css_class, text) pairs."""
+    tags = re.findall(r'class="status-tag (\w+)">([^<]*)<', PAGE.read_text())
+    assert len(tags) == 12, f"expected twelve angle tags, found {len(tags)}"
+    return [(c, t.strip().upper()) for c, t in tags]
+
+
+def _page_battery_counter():
+    counter = re.search(
+        r'<h2 class="pane-title">12-Angle Disproof Battery</h2>\s*'
+        r'<span class="pane-meta">([^<]*)</span>',
+        PAGE.read_text())
+    assert counter, "the battery section has no summary counter under its heading"
+    return counter.group(1)
+
+
+def test_the_battery_counter_on_the_page_matches_the_page_s_own_angle_tags():
+    counted = {}
+    for _, text in _page_angle_tags():
+        assert text in PAGE_TAG_CATEGORY, (
+            f"angle tag {text!r} is not in the counter's vocabulary, so the counter "
+            f"cannot account for it. Add it to PAGE_TAG_CATEGORY and to the counter")
+        category = PAGE_TAG_CATEGORY[text]
+        counted[category] = counted.get(category, 0) + 1
+    assert sum(counted.values()) == 12
+    counter = _page_battery_counter()
+    for category, n in sorted(counted.items()):
+        assert f"{n} {category}" in counter, (
+            f"the twelve angle tags carry {n} x {category} and the counter under the "
+            f"heading does not say {f'{n} {category}'!r}. It reads: {counter!r}")
+
+
+def test_the_battery_counter_claims_no_pass():
+    counter = _page_battery_counter()
+    assert "No passes" in counter, (
+        f"no angle tag reads PASSED, so the counter has to say so outright, and it is "
+        f"the first number a reader of that section meets. It reads: {counter!r}")
+    assert not re.search(r"\b[1-9]\d* Passed\b", counter), (
+        f"the counter claims a pass the angle tags do not support: {counter!r}")
+
+
+def test_the_battery_counter_and_the_verdict_paragraph_agree():
+    """Both summarise the same twelve tests. They disagreed on two counts."""
+    counter = _page_battery_counter()
+    text = PAGE.read_text()
+    verdict = re.search(r"Popperian Comparative Verdict:</strong>(.{0,400})", text, re.S)
+    assert verdict, "the battery section has no verdict paragraph"
+    verdict_text = verdict.group(1)
+    for category in sorted(set(PAGE_TAG_CATEGORY.values())):
+        in_counter = re.search(rf"(\d+) {re.escape(category)}", counter)
+        in_verdict = re.search(rf"(\d+) {re.escape(category)}", verdict_text)
+        if in_counter and in_verdict:
+            assert in_counter.group(1) == in_verdict.group(1), (
+                f"the counter says {in_counter.group(1)} {category} and the verdict says "
+                f"{in_verdict.group(1)} {category} about the same twelve tests")
