@@ -123,3 +123,32 @@ def test_section_7_does_not_blame_an_unrun_tier_for_the_missing_primary_test():
         "tier 2 holds null A and null B together. A reader who takes it for the null "
         "A arm alone concludes the primary test needs a tier of its own"
     )
+
+
+def test_section_7_never_gives_the_seed_asymmetric_secondary_figures_alone():
+    """0.281 and 0.750 compare a multi-seed candidate against a one-seed null.
+
+    retarget_gtfb/out/analysis.json declares that both arms are restricted to the
+    seeds they share and names seeds 1, 2 and 3, but all 31 null A runs in
+    out/results.jsonl are at seed 1. So -8.644 is the wild type's best over three
+    seeds and -8.118 its mean over three, each set against null values drawn once.
+    Recomputed at the one shared seed the wild type is -7.775 with 30 of 31 at least
+    as good, p = 0.969. Both estimators fail to reject, so the conclusion does not
+    turn on this, but a reader given only 0.281 takes the near miss for the result.
+    """
+    body = _section_7()
+    for seed_asymmetric in ("0.281", "0.750"):
+        if seed_asymmetric in body:
+            assert "0.969" in body, (
+                f"section 7 gives p = {seed_asymmetric} for the secondary test. That "
+                "figure pairs a three-seed candidate statistic with a null arm run at "
+                "one seed. Give the like-for-like p = 0.969 beside it or drop both"
+            )
+    if "0.281" in body or "0.750" in body:
+        assert "seed-asymmetric" in body or "seed asymmetric" in body, (
+            "name the defect in the estimator, not only the alternative figure"
+        )
+        assert "-7.775" in body, (
+            "give the wild type's own score at the shared seed, so the like-for-like "
+            "p can be checked against the ledger of runs rather than taken on trust"
+        )
