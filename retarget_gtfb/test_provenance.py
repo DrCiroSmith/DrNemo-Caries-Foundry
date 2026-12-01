@@ -2028,3 +2028,69 @@ def test_the_tight_box_edge_is_the_one_the_run_measured():
     assert any(str(refused) in r and str(total) in r for r in rows), (
         f"the {min_edge} A row of the edge table does not state that {refused} of {total} "
         f"conformers exceed it: {rows[0][:100]}")
+
+
+def test_a_committed_analysis_cannot_silently_predate_the_code_that_reads_it():
+    """The pushed analysis.json published p = 0.2812 while analyze.py computed 0.9688.
+
+    It had been byte identical since the run was committed, because the fixes landed in
+    the script and the artifact was never regenerated: the pose files live only on the
+    machine that ran the docking, so regenerating here would replace real redocking
+    numbers with "could not be evaluated". Nothing in the suite noticed. Either the
+    artifact carries the fingerprint of the code that wrote it, or the discrepancy is
+    written down where a reader will find it.
+    """
+    import hashlib
+    import json
+    art = HERE / "out" / "analysis.json"
+    if not art.exists():
+        return
+    current = hashlib.sha256((HERE / "analyze.py").read_bytes()).hexdigest()
+    stamped = json.loads(art.read_text()).get("analyzer_sha256")
+    if stamped == current:
+        assert not (HERE / "out" / "SUPERSEDED.md").exists(), (
+            "out/analysis.json matches the current analyze.py, so the superseded marker "
+            "is stale and has to be deleted or it will be disbelieved when it matters")
+        return
+    marker = HERE / "out" / "SUPERSEDED.md"
+    assert marker.exists(), (
+        f"out/analysis.json carries analyzer_sha256 {stamped} but analyze.py hashes to "
+        f"{current}, so the committed numbers were produced by different code and "
+        "nothing in the repository says so. Either regenerate the artifact where the "
+        "pose files are, or write out/SUPERSEDED.md saying what is wrong with it")
+    text = marker.read_text()
+    assert current in text, (
+        "the superseded marker does not name the current analyze.py hash, so it cannot "
+        "be told from a marker left behind by an earlier change")
+    assert "python3 analyze.py" in text, (
+        "the marker has to say how to regenerate the artifact, not only that it is stale")
+    for figure in ("0.2812", "0.9688", "30 of 31"):
+        assert figure in text, (
+            f"the marker has to state the figure that changed ({figure}), because a "
+            "reader of the stale artifact needs to know which number is wrong")
+
+
+def test_the_redocking_rmsd_is_not_labelled_as_more_than_it_is():
+    """Minimum-cost assignment over like atoms is a lower bound, not a correction.
+
+    The campaign's own script called it "the symmetry-corrected measure" and printed
+    "(symmetry corrected)". It minimises over every element-preserving pairing, and the
+    molecular graph's automorphisms are a strict subset of those, so the value it
+    returns is at most the true symmetry-corrected r.m.s.d. That asymmetry is the whole
+    point: it is sound for failing a 2.0 A gate and unsound for passing one.
+    """
+    src = (HERE / "analyze.py").read_text()
+    note = re.search(r'"note":\s*\n?\s*((?:\s*"[^"]*"\s*)+)\}', src)
+    assert note, "the r.m.s.d. result no longer carries a note describing what it is"
+    # Join the adjacent string literals: a phrase split across two source lines is one
+    # phrase in the emitted note, and matching the raw source would miss it.
+    body = " ".join(re.findall(r'"([^"]*)"', note.group(1)))
+    body = re.sub(r"\s+", " ", body)
+    assert "lower bound" in body, (
+        "the note has to say the value is a lower bound on the symmetry-corrected "
+        f"r.m.s.d. rather than equal to it: {body[:200]}")
+    assert "safe for failing a gate" in body and "unsafe for passing" in body, (
+        "the note has to state which direction the bound is safe in, since that is what "
+        "makes a failing value usable and a passing value not")
+    assert not re.search(r'"note":[^}]*"symmetry-corrected:', src), (
+        "the note still asserts the value is the symmetry-corrected r.m.s.d.")

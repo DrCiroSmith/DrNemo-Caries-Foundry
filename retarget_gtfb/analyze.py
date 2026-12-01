@@ -194,7 +194,13 @@ def symmetry_corrected_rmsd(a_path: Path, b_path: Path) -> dict:
     return {"ok": True, "rmsd_A": round(math.sqrt(total_sq / matched), 3),
             "atoms_matched": matched, "atoms_a": len(ca), "atoms_b": len(cb),
             "per_element": per_element,
-            "note": "symmetry-corrected: like atoms matched by minimum-cost assignment"}
+            "note":
+                "lower bound on the symmetry-corrected r.m.s.d.: like atoms are matched "
+                "by minimum-cost assignment, which minimises over every "
+                "element-preserving pairing. The molecular graph's automorphisms are a "
+                "strict subset of those pairings, so this value is at most the true "
+                "symmetry-corrected r.m.s.d. and never above it. It is therefore safe "
+                "for failing a gate and unsafe for passing one."}
 
 
 def plain_rmsd(a: np.ndarray, b: np.ndarray) -> float:
@@ -736,6 +742,13 @@ def main() -> int:
     rows = load()
     good = [r for r in rows if r.get("ok")]
     report: dict = {
+        "analyzer_sha256": hashlib.sha256(
+            Path(__file__).read_bytes()).hexdigest(),
+        "analyzer_fingerprint_is_for":
+            "telling a committed analysis apart from the code that is supposed to have "
+            "produced it. A results file whose analyzer_sha256 does not match the sha256 "
+            "of analyze.py was written by different code and its numbers are not the "
+            "numbers this script now computes.",
         "rows_total": len(rows), "rows_usable": len(good),
         "rows_failed": len(rows) - len(good),
         "receptor": json.loads((OUT / "receptor_validation.json").read_text())["title"]
