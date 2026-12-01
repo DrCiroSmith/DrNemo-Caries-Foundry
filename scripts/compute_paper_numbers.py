@@ -586,7 +586,7 @@ def main():
     heading("4. Angle 1, co-crystal redocking calibration")
     a1 = angles[1]
     emit("D", "acarbose redocked, Vina kcal/mol", a1["vina_3aic_kcal"], "disproof angle 1")
-    emit("D", "symmetry-corrected redocking RMSD, A", a1["assignment_rmsd_angstrom"],
+    emit("D", "element-matched redocking RMSD, A", a1["assignment_rmsd_angstrom"],
          "disproof angle 1 (recompute: scripts/compute_redocking_rmsd.py)")
     emit("D", "centroid displacement, A", a1["centroid_displacement_angstrom"], "disproof angle 1")
     emit("R", "redocking standard, A", REDOCK_STANDARD, "convention, stated in advance")
@@ -1170,7 +1170,7 @@ def main():
              f"{max(prox)} of {len(crystal)}", "this script")
         emit("R", "crystal atoms with a pose atom within 2.0 A, range",
              f"{min(prox)} to {max(prox)} of {len(crystal)}", "this script")
-        print("    Read together with the 4.507 A symmetry-corrected RMSD: the search puts the\n"
+        print("    Read together with the 4.507 A element-matched RMSD: the search puts the\n"
               "    ligand in the right cleft and recovers most of the crystallographic envelope,\n"
               "    and fails on atom-level register. Acarbose is a near-symmetric oligosaccharide,\n"
               "    so a shift of one sugar unit along the cleft gives exactly this signature. The\n"

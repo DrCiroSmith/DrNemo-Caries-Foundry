@@ -71,10 +71,16 @@ Mean = -8.34 ± 0.47 kcal/mol  No hotspot ≥ +0.70 kcal/mol     Zero Cleavage S
 * **Empirical Results:**
   * **Binding Affinity ($\Delta G_{\text{Vina}}$):** $\mathbf{-7.915\text{ kcal/mol}}$ (Vinardo: $-5.186\text{ kcal/mol}$).
   * **Centroid Displacement:** $\mathbf{3.03\text{ \AA}}$ from experimental crystal coordinates.
-  * **Heavy-Atom Symmetry-Corrected RMSD:** $\mathbf{4.507\text{ \AA}}$ (heavy atoms paired
-    optimally within each element, 44 atoms). Reproduce with
-    `python3 scripts/compute_redocking_rmsd.py`; the same script reports $9.313\text{ \AA}$
-    if atoms are paired in file order, which is what the earlier helper did.
+  * **Heavy-Atom Element-Matched RMSD:** $\mathbf{4.507\text{ \AA}}$ (heavy atoms paired
+    optimally within each element, 44 atoms). This is a looser criterion than a
+    graph-symmetry correction, whose pairings are a subset of these, so the figure is a
+    lower bound on the symmetry-corrected RMSD and was previously published under that
+    stricter name. Reproduce with `python3 scripts/compute_redocking_rmsd.py`; the same
+    script reports $9.313\text{ \AA}$ if atoms are paired in file order, which is what the
+    earlier helper did. File order is not the chemical correspondence here: the redocked
+    PDBQT carries generic atom names and lists the elements in a different order from the
+    reference, so $9.313\text{ \AA}$ is one arbitrary pairing and not an upper bound on
+    anything.
 * **Accepted Criterion:** a redocking control is conventionally called successful at
   RMSD $\le 2.0\text{ \AA}$ (some authors allow $2.5\text{ \AA}$). At
   $4.507\text{ \AA}$ this control **FAILS**. The earlier version of this document set the
