@@ -37,3 +37,15 @@ jobs:
       - name: Run test suite
         run: |
           pytest tests/ -v
+
+      - name: Run the GtfB retarget provenance suite
+        run: |
+          pytest retarget_gtfb/test_provenance.py -q
+
+      - name: Check the retarget analysis module against its own worked examples
+        run: |
+          python3 retarget_gtfb/analyze.py --self-test
+
+      - name: Check retarget result naming and provenance
+        run: |
+          python3 retarget_gtfb/run_docking.py --check-naming

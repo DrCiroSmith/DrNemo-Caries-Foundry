@@ -1,0 +1,2007 @@
+{
+  "rows_total": 56,
+  "rows_usable": 56,
+  "rows_failed": 0,
+  "receptor": "STRUCTURE OF THE CATALYTIC DOMAIN OF STREPTOCOCCUS MUTANS GTFB COMPLEXED TO ACARBOSE IN TETRAGONAL SPACE GROUP P4322",
+  "caveats": [
+    "1 runs had their Vinardo rescoring fall back to --autobox, which scores in a different box than the docking used. Their Vinardo values are not comparable with the rest and are excluded from Vinardo aggregates."
+  ],
+  "failures": {
+    "rows_failed": 0,
+    "by_reason": {},
+    "notes": [],
+    "per_box_arm": {
+      "wide_28": {
+        "planned": 56,
+        "usable": 56
+      }
+    }
+  },
+  "provenance_audit": {
+    "records_audited": 56,
+    "hard_failures": [],
+    "notes": [],
+    "records_missing_provenance_fields": 0,
+    "identical_pose_content_under_distinct_runs": "none",
+    "one_path_holding_more_than_one_result": "none",
+    "reused_run_ids": "none",
+    "identities_recorded_more_than_once": "none",
+    "passed": true
+  },
+  "autobox_fallback_keys": [
+    "t2|null_a|scrambled_31_CWHPRWHPC|8FJC|as_built_no_pH_model_free_termini|wide_28|d1|c42|ex16|r7a32a515"
+  ],
+  "per_entity_wide_box_conformer42": {
+    "acarbose_native": {
+      "kind": "calibration",
+      "sequence": null,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "vina": {
+        "n": 5,
+        "mean": -9.006,
+        "sd": 0.043,
+        "best": -9.078,
+        "worst": -8.977,
+        "range": 0.101
+      },
+      "vinardo": {
+        "n": 5,
+        "mean": -5.908,
+        "sd": 0.095,
+        "best": -6.073,
+        "worst": -5.832,
+        "range": 0.241
+      },
+      "mode1_to_mode2_gap": {
+        "n": 5,
+        "mean": 0.078,
+        "sd": 0.02,
+        "best": 0.048,
+        "worst": 0.096,
+        "range": 0.048
+      },
+      "disulfide_SS_A": null,
+      "pose_rmsd_across_seeds_A": {
+        "n": 10,
+        "mean": 0.31,
+        "sd": 0.187,
+        "best": 0.043,
+        "worst": 0.56,
+        "range": 0.517
+      }
+    },
+    "contender_g01_CPHWRPWHC": {
+      "kind": "contender",
+      "sequence": "CPHWRPWHC",
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "vina": {
+        "n": 5,
+        "mean": -8.083,
+        "sd": 0.351,
+        "best": -8.644,
+        "worst": -7.775,
+        "range": 0.869
+      },
+      "vinardo": {
+        "n": 5,
+        "mean": -4.768,
+        "sd": 0.361,
+        "best": -5.178,
+        "worst": -4.414,
+        "range": 0.764
+      },
+      "mode1_to_mode2_gap": {
+        "n": 5,
+        "mean": 0.145,
+        "sd": 0.127,
+        "best": 0.009,
+        "worst": 0.338,
+        "range": 0.329
+      },
+      "disulfide_SS_A": {
+        "n": 5,
+        "mean": 2.06,
+        "sd": 0.0,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      },
+      "pose_rmsd_across_seeds_A": {
+        "n": 10,
+        "mean": 8.331,
+        "sd": 3.328,
+        "best": 4.784,
+        "worst": 12.499,
+        "range": 7.716
+      }
+    },
+    "contender_mutant_P2A_CAHWRPWHC": {
+      "kind": "contender",
+      "sequence": "CAHWRPWHC",
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "vina": {
+        "n": 5,
+        "mean": -7.935,
+        "sd": 0.673,
+        "best": -8.855,
+        "worst": -7.064,
+        "range": 1.791
+      },
+      "vinardo": {
+        "n": 5,
+        "mean": -4.675,
+        "sd": 0.681,
+        "best": -5.687,
+        "worst": -3.959,
+        "range": 1.728
+      },
+      "mode1_to_mode2_gap": {
+        "n": 5,
+        "mean": 0.07,
+        "sd": 0.114,
+        "best": 0.002,
+        "worst": 0.273,
+        "range": 0.271
+      },
+      "disulfide_SS_A": {
+        "n": 5,
+        "mean": 2.06,
+        "sd": 0.0,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      },
+      "pose_rmsd_across_seeds_A": {
+        "n": 10,
+        "mean": 9.339,
+        "sd": 1.614,
+        "best": 7.167,
+        "worst": 11.063,
+        "range": 3.897
+      }
+    },
+    "contender_mutant_P6A_CPHWRAWHC": {
+      "kind": "contender",
+      "sequence": "CPHWRAWHC",
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "vina": {
+        "n": 5,
+        "mean": -8.186,
+        "sd": 0.302,
+        "best": -8.614,
+        "worst": -7.76,
+        "range": 0.854
+      },
+      "vinardo": {
+        "n": 5,
+        "mean": -4.878,
+        "sd": 0.456,
+        "best": -5.435,
+        "worst": -4.314,
+        "range": 1.121
+      },
+      "mode1_to_mode2_gap": {
+        "n": 5,
+        "mean": 0.156,
+        "sd": 0.112,
+        "best": 0.046,
+        "worst": 0.312,
+        "range": 0.266
+      },
+      "disulfide_SS_A": {
+        "n": 5,
+        "mean": 2.06,
+        "sd": 0.0,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      },
+      "pose_rmsd_across_seeds_A": {
+        "n": 10,
+        "mean": 7.553,
+        "sd": 3.595,
+        "best": 4.072,
+        "worst": 12.034,
+        "range": 7.962
+      }
+    },
+    "naive_baseline_CRRRWWRRRRC": {
+      "kind": "contender",
+      "sequence": "CRRRWWRRRRC",
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "vina": {
+        "n": 5,
+        "mean": -7.58,
+        "sd": 0.484,
+        "best": -7.902,
+        "worst": -6.722,
+        "range": 1.18
+      },
+      "vinardo": {
+        "n": 5,
+        "mean": -4.548,
+        "sd": 0.526,
+        "best": -5.067,
+        "worst": -3.689,
+        "range": 1.378
+      },
+      "mode1_to_mode2_gap": {
+        "n": 5,
+        "mean": 0.1,
+        "sd": 0.066,
+        "best": 0.002,
+        "worst": 0.189,
+        "range": 0.187
+      },
+      "disulfide_SS_A": {
+        "n": 5,
+        "mean": 2.05,
+        "sd": 0.0,
+        "best": 2.05,
+        "worst": 2.05,
+        "range": 0.0
+      },
+      "pose_rmsd_across_seeds_A": {
+        "n": 10,
+        "mean": 7.993,
+        "sd": 2.861,
+        "best": 1.997,
+        "worst": 10.073,
+        "range": 8.077
+      }
+    },
+    "scrambled_01_CHRPWHPWC": {
+      "kind": "null_a",
+      "sequence": "CHRPWHPWC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -7.832,
+        "sd": null,
+        "best": -7.832,
+        "worst": -7.832,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -4.78,
+        "sd": null,
+        "best": -4.78,
+        "worst": -4.78,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.027,
+        "sd": null,
+        "best": 0.027,
+        "worst": 0.027,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.05,
+        "sd": null,
+        "best": 2.05,
+        "worst": 2.05,
+        "range": 0.0
+      }
+    },
+    "scrambled_02_CRHWPPWHC": {
+      "kind": "null_a",
+      "sequence": "CRHWPPWHC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.665,
+        "sd": null,
+        "best": -8.665,
+        "worst": -8.665,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.372,
+        "sd": null,
+        "best": -5.372,
+        "worst": -5.372,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.314,
+        "sd": null,
+        "best": 0.314,
+        "worst": 0.314,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_03_CRWPHWHPC": {
+      "kind": "null_a",
+      "sequence": "CRWPHWHPC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.301,
+        "sd": null,
+        "best": -8.301,
+        "worst": -8.301,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.008,
+        "sd": null,
+        "best": -5.008,
+        "worst": -5.008,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.111,
+        "sd": null,
+        "best": 0.111,
+        "worst": 0.111,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_04_CWWPRHHPC": {
+      "kind": "null_a",
+      "sequence": "CWWPRHHPC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.47,
+        "sd": null,
+        "best": -8.47,
+        "worst": -8.47,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.637,
+        "sd": null,
+        "best": -5.637,
+        "worst": -5.637,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.242,
+        "sd": null,
+        "best": 0.242,
+        "worst": 0.242,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.05,
+        "sd": null,
+        "best": 2.05,
+        "worst": 2.05,
+        "range": 0.0
+      }
+    },
+    "scrambled_05_CHRWHPWPC": {
+      "kind": "null_a",
+      "sequence": "CHRWHPWPC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.705,
+        "sd": null,
+        "best": -8.705,
+        "worst": -8.705,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.493,
+        "sd": null,
+        "best": -5.493,
+        "worst": -5.493,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.229,
+        "sd": null,
+        "best": 0.229,
+        "worst": 0.229,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_06_CWPRPHHWC": {
+      "kind": "null_a",
+      "sequence": "CWPRPHHWC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.749,
+        "sd": null,
+        "best": -8.749,
+        "worst": -8.749,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.391,
+        "sd": null,
+        "best": -5.391,
+        "worst": -5.391,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.244,
+        "sd": null,
+        "best": 0.244,
+        "worst": 0.244,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.05,
+        "sd": null,
+        "best": 2.05,
+        "worst": 2.05,
+        "range": 0.0
+      }
+    },
+    "scrambled_07_CPWHWHRPC": {
+      "kind": "null_a",
+      "sequence": "CPWHWHRPC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -7.844,
+        "sd": null,
+        "best": -7.844,
+        "worst": -7.844,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -4.994,
+        "sd": null,
+        "best": -4.994,
+        "worst": -4.994,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.025,
+        "sd": null,
+        "best": 0.025,
+        "worst": 0.025,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_08_CWPHWRPHC": {
+      "kind": "null_a",
+      "sequence": "CWPHWRPHC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.815,
+        "sd": null,
+        "best": -8.815,
+        "worst": -8.815,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.278,
+        "sd": null,
+        "best": -5.278,
+        "worst": -5.278,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.021,
+        "sd": null,
+        "best": 0.021,
+        "worst": 0.021,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_09_CHPRWHWPC": {
+      "kind": "null_a",
+      "sequence": "CHPRWHWPC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.461,
+        "sd": null,
+        "best": -8.461,
+        "worst": -8.461,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -4.92,
+        "sd": null,
+        "best": -4.92,
+        "worst": -4.92,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.165,
+        "sd": null,
+        "best": 0.165,
+        "worst": 0.165,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.05,
+        "sd": null,
+        "best": 2.05,
+        "worst": 2.05,
+        "range": 0.0
+      }
+    },
+    "scrambled_10_CWPRHHPWC": {
+      "kind": "null_a",
+      "sequence": "CWPRHHPWC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.197,
+        "sd": null,
+        "best": -8.197,
+        "worst": -8.197,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.086,
+        "sd": null,
+        "best": -5.086,
+        "worst": -5.086,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.069,
+        "sd": null,
+        "best": 0.069,
+        "worst": 0.069,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_11_CPWWRPHHC": {
+      "kind": "null_a",
+      "sequence": "CPWWRPHHC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.584,
+        "sd": null,
+        "best": -8.584,
+        "worst": -8.584,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.495,
+        "sd": null,
+        "best": -5.495,
+        "worst": -5.495,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.04,
+        "sd": null,
+        "best": 0.04,
+        "worst": 0.04,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.05,
+        "sd": null,
+        "best": 2.05,
+        "worst": 2.05,
+        "range": 0.0
+      }
+    },
+    "scrambled_12_CRPPHHWWC": {
+      "kind": "null_a",
+      "sequence": "CRPPHHWWC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.173,
+        "sd": null,
+        "best": -8.173,
+        "worst": -8.173,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.037,
+        "sd": null,
+        "best": -5.037,
+        "worst": -5.037,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.091,
+        "sd": null,
+        "best": 0.091,
+        "worst": 0.091,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.05,
+        "sd": null,
+        "best": 2.05,
+        "worst": 2.05,
+        "range": 0.0
+      }
+    },
+    "scrambled_13_CRPHHPWWC": {
+      "kind": "null_a",
+      "sequence": "CRPHHPWWC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.475,
+        "sd": null,
+        "best": -8.475,
+        "worst": -8.475,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.535,
+        "sd": null,
+        "best": -5.535,
+        "worst": -5.535,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.217,
+        "sd": null,
+        "best": 0.217,
+        "worst": 0.217,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.05,
+        "sd": null,
+        "best": 2.05,
+        "worst": 2.05,
+        "range": 0.0
+      }
+    },
+    "scrambled_14_CHPPWWRHC": {
+      "kind": "null_a",
+      "sequence": "CHPPWWRHC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.294,
+        "sd": null,
+        "best": -8.294,
+        "worst": -8.294,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -4.959,
+        "sd": null,
+        "best": -4.959,
+        "worst": -4.959,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.07,
+        "sd": null,
+        "best": 0.07,
+        "worst": 0.07,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.05,
+        "sd": null,
+        "best": 2.05,
+        "worst": 2.05,
+        "range": 0.0
+      }
+    },
+    "scrambled_15_CHRPHPWWC": {
+      "kind": "null_a",
+      "sequence": "CHRPHPWWC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -7.869,
+        "sd": null,
+        "best": -7.869,
+        "worst": -7.869,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -4.635,
+        "sd": null,
+        "best": -4.635,
+        "worst": -4.635,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.149,
+        "sd": null,
+        "best": 0.149,
+        "worst": 0.149,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_16_CPHWHPWRC": {
+      "kind": "null_a",
+      "sequence": "CPHWHPWRC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.565,
+        "sd": null,
+        "best": -8.565,
+        "worst": -8.565,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -4.987,
+        "sd": null,
+        "best": -4.987,
+        "worst": -4.987,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.295,
+        "sd": null,
+        "best": 0.295,
+        "worst": 0.295,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_17_CPHWPRWHC": {
+      "kind": "null_a",
+      "sequence": "CPHWPRWHC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.323,
+        "sd": null,
+        "best": -8.323,
+        "worst": -8.323,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.159,
+        "sd": null,
+        "best": -5.159,
+        "worst": -5.159,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.061,
+        "sd": null,
+        "best": 0.061,
+        "worst": 0.061,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_18_CPRWPHWHC": {
+      "kind": "null_a",
+      "sequence": "CPRWPHWHC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.954,
+        "sd": null,
+        "best": -8.954,
+        "worst": -8.954,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.606,
+        "sd": null,
+        "best": -5.606,
+        "worst": -5.606,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.319,
+        "sd": null,
+        "best": 0.319,
+        "worst": 0.319,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_19_CWPHHRPWC": {
+      "kind": "null_a",
+      "sequence": "CWPHHRPWC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -7.853,
+        "sd": null,
+        "best": -7.853,
+        "worst": -7.853,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -4.655,
+        "sd": null,
+        "best": -4.655,
+        "worst": -4.655,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.328,
+        "sd": null,
+        "best": 0.328,
+        "worst": 0.328,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.05,
+        "sd": null,
+        "best": 2.05,
+        "worst": 2.05,
+        "range": 0.0
+      }
+    },
+    "scrambled_20_CHWWPRPHC": {
+      "kind": "null_a",
+      "sequence": "CHWWPRPHC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.205,
+        "sd": null,
+        "best": -8.205,
+        "worst": -8.205,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -4.841,
+        "sd": null,
+        "best": -4.841,
+        "worst": -4.841,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.029,
+        "sd": null,
+        "best": 0.029,
+        "worst": 0.029,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_21_CPPWRHWHC": {
+      "kind": "null_a",
+      "sequence": "CPPWRHWHC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.87,
+        "sd": null,
+        "best": -8.87,
+        "worst": -8.87,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.473,
+        "sd": null,
+        "best": -5.473,
+        "worst": -5.473,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.164,
+        "sd": null,
+        "best": 0.164,
+        "worst": 0.164,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_22_CPHWWPHRC": {
+      "kind": "null_a",
+      "sequence": "CPHWWPHRC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.924,
+        "sd": null,
+        "best": -8.924,
+        "worst": -8.924,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.647,
+        "sd": null,
+        "best": -5.647,
+        "worst": -5.647,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.067,
+        "sd": null,
+        "best": 0.067,
+        "worst": 0.067,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_23_CHHRWWPPC": {
+      "kind": "null_a",
+      "sequence": "CHHRWWPPC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.773,
+        "sd": null,
+        "best": -8.773,
+        "worst": -8.773,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.267,
+        "sd": null,
+        "best": -5.267,
+        "worst": -5.267,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.537,
+        "sd": null,
+        "best": 0.537,
+        "worst": 0.537,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.05,
+        "sd": null,
+        "best": 2.05,
+        "worst": 2.05,
+        "range": 0.0
+      }
+    },
+    "scrambled_24_CWHPHRWPC": {
+      "kind": "null_a",
+      "sequence": "CWHPHRWPC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -7.976,
+        "sd": null,
+        "best": -7.976,
+        "worst": -7.976,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -4.918,
+        "sd": null,
+        "best": -4.918,
+        "worst": -4.918,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.025,
+        "sd": null,
+        "best": 0.025,
+        "worst": 0.025,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_25_CRPPHWHWC": {
+      "kind": "null_a",
+      "sequence": "CRPPHWHWC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.594,
+        "sd": null,
+        "best": -8.594,
+        "worst": -8.594,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.146,
+        "sd": null,
+        "best": -5.146,
+        "worst": -5.146,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.004,
+        "sd": null,
+        "best": 0.004,
+        "worst": 0.004,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_26_CPRPHWWHC": {
+      "kind": "null_a",
+      "sequence": "CPRPHWWHC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.504,
+        "sd": null,
+        "best": -8.504,
+        "worst": -8.504,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.505,
+        "sd": null,
+        "best": -5.505,
+        "worst": -5.505,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.098,
+        "sd": null,
+        "best": 0.098,
+        "worst": 0.098,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_27_CRWWPPHHC": {
+      "kind": "null_a",
+      "sequence": "CRWWPPHHC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.474,
+        "sd": null,
+        "best": -8.474,
+        "worst": -8.474,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.164,
+        "sd": null,
+        "best": -5.164,
+        "worst": -5.164,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.21,
+        "sd": null,
+        "best": 0.21,
+        "worst": 0.21,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_28_CHPHWWPRC": {
+      "kind": "null_a",
+      "sequence": "CHPHWWPRC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.106,
+        "sd": null,
+        "best": -8.106,
+        "worst": -8.106,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -4.485,
+        "sd": null,
+        "best": -4.485,
+        "worst": -4.485,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.078,
+        "sd": null,
+        "best": 0.078,
+        "worst": 0.078,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_29_CWWRHPHPC": {
+      "kind": "null_a",
+      "sequence": "CWWRHPHPC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -8.226,
+        "sd": null,
+        "best": -8.226,
+        "worst": -8.226,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -5.228,
+        "sd": null,
+        "best": -5.228,
+        "worst": -5.228,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.055,
+        "sd": null,
+        "best": 0.055,
+        "worst": 0.055,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_30_CWRWHPPHC": {
+      "kind": "null_a",
+      "sequence": "CWRWHPPHC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -7.948,
+        "sd": null,
+        "best": -7.948,
+        "worst": -7.948,
+        "range": 0.0
+      },
+      "vinardo": {
+        "n": 1,
+        "mean": -4.761,
+        "sd": null,
+        "best": -4.761,
+        "worst": -4.761,
+        "range": 0.0
+      },
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.135,
+        "sd": null,
+        "best": 0.135,
+        "worst": 0.135,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    },
+    "scrambled_31_CWHPRWHPC": {
+      "kind": "null_a",
+      "sequence": "CWHPRWHPC",
+      "seeds": [
+        1
+      ],
+      "vina": {
+        "n": 1,
+        "mean": -7.636,
+        "sd": null,
+        "best": -7.636,
+        "worst": -7.636,
+        "range": 0.0
+      },
+      "vinardo": null,
+      "mode1_to_mode2_gap": {
+        "n": 1,
+        "mean": 0.432,
+        "sd": null,
+        "best": 0.432,
+        "worst": 0.432,
+        "range": 0.0
+      },
+      "disulfide_SS_A": {
+        "n": 1,
+        "mean": 2.06,
+        "sd": null,
+        "best": 2.06,
+        "worst": 2.06,
+        "range": 0.0
+      }
+    }
+  },
+  "redocking_calibration": {
+    "wide_28": {
+      "per_seed": [
+        {
+          "dock_seed": 1,
+          "rmsd_A": 3.81,
+          "vina_kcal": -9.017
+        },
+        {
+          "dock_seed": 2,
+          "rmsd_A": 3.905,
+          "vina_kcal": -8.977
+        },
+        {
+          "dock_seed": 3,
+          "rmsd_A": 3.807,
+          "vina_kcal": -8.98
+        },
+        {
+          "dock_seed": 4,
+          "rmsd_A": 3.803,
+          "vina_kcal": -8.98
+        },
+        {
+          "dock_seed": 5,
+          "rmsd_A": 3.816,
+          "vina_kcal": -9.078
+        }
+      ],
+      "rmsd_A": {
+        "n": 5,
+        "mean": 3.828,
+        "sd": 0.043,
+        "best": 3.803,
+        "worst": 3.905,
+        "range": 0.102
+      },
+      "vina_kcal": {
+        "n": 5,
+        "mean": -9.006,
+        "sd": 0.043,
+        "best": -9.078,
+        "worst": -8.977,
+        "range": 0.101
+      },
+      "passes_2A_standard": false,
+      "interpretation": "A redocking control reproduces the crystallographic pose of the ligand that is actually bound in this structure. Under 2 A is the usual bar. Above it, pose-level claims about any other ligand in this box are not supportable, whatever the scores say."
+    }
+  },
+  "null_test_seed_matching": {
+    "seeds_used_on_both_sides": [
+      1,
+      2,
+      3
+    ],
+    "why": "Candidates are docked with more seeds than null members. Comparing the best of 5 against the best of 3 would favour the candidate through the extra draws alone, so both sides are restricted to the seeds they share.",
+    "statistics_reported": [
+      "best across the shared seeds",
+      "mean across the shared seeds"
+    ]
+  },
+  "null_tests": {
+    "reference_scaffold_vs_null_B_composition_matched": {
+      "candidate_id": "contender_mutant_P2A_CAHWRPWHC",
+      "candidate_sequence": "CAHWRPWHC",
+      "note": "PRIMARY TEST, pre-registered. The reference scaffold CAHWRPWHC against permutations of its own residues, so composition and net charge are held fixed and only the sequence order varies.",
+      "by_best_across_shared_seeds": {
+        "status": "not run",
+        "reason": "candidate present: True; null members: 0"
+      },
+      "by_mean_across_shared_seeds": {
+        "status": "not run",
+        "reason": "candidate present: True; null members: 0"
+      }
+    },
+    "wild_type_vs_null_A_composition_matched": {
+      "candidate_id": "contender_g01_CPHWRPWHC",
+      "candidate_sequence": "CPHWRPWHC",
+      "note": "SECONDARY TEST, pre-registered. The wild-type lead CPHWRPWHC against null A, which is composed of permutations of the wild-type sequence.",
+      "by_best_across_shared_seeds": {
+        "observed": -8.644,
+        "n_null": 31,
+        "null_mean": -8.367,
+        "null_sd": 0.363,
+        "null_best": -8.954,
+        "null_worst": -7.636,
+        "null_members_at_least_as_good": 8,
+        "empirical_p_one_sided": 0.2812,
+        "z_score": -0.765,
+        "rejects_null_at_0.05": false,
+        "p_definition": "(k+1)/(n+1) where k is the number of null members scoring at least as well as the candidate; exact and distribution-free"
+      },
+      "by_mean_across_shared_seeds": {
+        "observed": -8.118,
+        "n_null": 31,
+        "null_mean": -8.367,
+        "null_sd": 0.363,
+        "null_best": -8.954,
+        "null_worst": -7.636,
+        "null_members_at_least_as_good": 23,
+        "empirical_p_one_sided": 0.75,
+        "z_score": 0.686,
+        "rejects_null_at_0.05": false,
+        "p_definition": "(k+1)/(n+1) where k is the number of null members scoring at least as well as the candidate; exact and distribution-free"
+      },
+      "power_by_best": {
+        "n_null": 31,
+        "alpha": 0.05,
+        "smallest_attainable_p": 0.0312,
+        "null_mean_kcal": -8.367,
+        "null_sd_kcal": 0.363,
+        "null_best_kcal": -8.954,
+        "nulls_the_observation_may_not_beat": 0,
+        "score_threshold_kcal": -8.954,
+        "minimum_detectable_effect_kcal": 0.587,
+        "minimum_detectable_effect_in_null_sd": 1.62,
+        "asymptotic_requirement_in_null_sd": 1.6449,
+        "asymptotic_requirement_kcal": 0.597,
+        "what_a_larger_null_buys": "At any n this test asks whether the candidate falls in the most extreme 5% of its own permutation distribution. With a null spread of 0.363 kcal/mol that boundary sits about 0.597 kcal/mol better than the null mean. A larger null sharpens the estimate of that boundary and relaxes what is attainable, from beating every control down to that quantile, but no further. An advantage below roughly 0.60 kcal/mol therefore cannot be made significant by adding control sequences, however many are added. Averaging seeds per control is a different matter and does move the boundary: see seeds_needed.",
+        "verdict": "with n = 31 at alpha = 0.05, the observation must score at or below -8.954 kcal/mol, which is 0.587 kcal/mol better than the null mean. An advantage smaller than that cannot be detected by this test at this n, however real it is."
+      },
+      "power_by_mean": {
+        "n_null": 31,
+        "alpha": 0.05,
+        "smallest_attainable_p": 0.0312,
+        "null_mean_kcal": -8.367,
+        "null_sd_kcal": 0.363,
+        "null_best_kcal": -8.954,
+        "nulls_the_observation_may_not_beat": 0,
+        "score_threshold_kcal": -8.954,
+        "minimum_detectable_effect_kcal": 0.587,
+        "minimum_detectable_effect_in_null_sd": 1.62,
+        "asymptotic_requirement_in_null_sd": 1.6449,
+        "asymptotic_requirement_kcal": 0.597,
+        "what_a_larger_null_buys": "At any n this test asks whether the candidate falls in the most extreme 5% of its own permutation distribution. With a null spread of 0.363 kcal/mol that boundary sits about 0.597 kcal/mol better than the null mean. A larger null sharpens the estimate of that boundary and relaxes what is attainable, from beating every control down to that quantile, but no further. An advantage below roughly 0.60 kcal/mol therefore cannot be made significant by adding control sequences, however many are added. Averaging seeds per control is a different matter and does move the boundary: see seeds_needed.",
+        "verdict": "with n = 31 at alpha = 0.05, the observation must score at or below -8.954 kcal/mol, which is 0.587 kcal/mol better than the null mean. An advantage smaller than that cannot be detected by this test at this n, however real it is."
+      },
+      "effect_in_null_terms": {
+        "observed_kcal": -8.644,
+        "null_mean_kcal": -8.367,
+        "null_sd_kcal": 0.363,
+        "advantage_over_null_mean_kcal": 0.277,
+        "advantage_in_null_sd": 0.76,
+        "percentile_of_the_null_the_observation_sits_at": 25.8,
+        "percent_of_null_members_scoring_at_least_as_well": 25.8,
+        "reading": "The observation sits 0.76 null standard deviations from the null mean, inside the bulk of its own permutation distribution. The 5 percent boundary is 1.64 SD. No sample size moves that boundary, so this is not a small effect awaiting a larger null: it is an effect this design cannot distinguish from sequence order noise at all."
+      },
+      "observed_effect_kcal": 0.277,
+      "observed_effect_against_minimum_detectable": {
+        "observed_advantage_over_null_mean_kcal": 0.277,
+        "minimum_detectable_at_this_n_kcal": 0.587,
+        "ratio": 0.47,
+        "reading": "If the observed advantage is well below the minimum detectable effect, a non-significant p value says the test was too small to see an effect of that size, not that no effect exists. Neither direction is then supportable from this test and the honest word is uninformative."
+      },
+      "both_statistics_agree": true
+    },
+    "reference_scaffold_vs_null_A_as_originally_reported": {
+      "candidate_id": "contender_mutant_P2A_CAHWRPWHC",
+      "candidate_sequence": "CAHWRPWHC",
+      "note": "NOT A VALID TEST, reported for comparison only. This is the pairing the existing campaign reports. Null A members carry 86 heavy atoms against the reference scaffold's 84, so it confounds sequence order with a composition difference. Included to show what the original number becomes on the new receptor.",
+      "by_best_across_shared_seeds": {
+        "observed": -8.855,
+        "n_null": 31,
+        "null_mean": -8.367,
+        "null_sd": 0.363,
+        "null_best": -8.954,
+        "null_worst": -7.636,
+        "null_members_at_least_as_good": 3,
+        "empirical_p_one_sided": 0.125,
+        "z_score": -1.346,
+        "rejects_null_at_0.05": false,
+        "p_definition": "(k+1)/(n+1) where k is the number of null members scoring at least as well as the candidate; exact and distribution-free"
+      },
+      "by_mean_across_shared_seeds": {
+        "observed": -8.267,
+        "n_null": 31,
+        "null_mean": -8.367,
+        "null_sd": 0.363,
+        "null_best": -8.954,
+        "null_worst": -7.636,
+        "null_members_at_least_as_good": 19,
+        "empirical_p_one_sided": 0.625,
+        "z_score": 0.275,
+        "rejects_null_at_0.05": false,
+        "p_definition": "(k+1)/(n+1) where k is the number of null members scoring at least as well as the candidate; exact and distribution-free"
+      },
+      "power_by_best": {
+        "n_null": 31,
+        "alpha": 0.05,
+        "smallest_attainable_p": 0.0312,
+        "null_mean_kcal": -8.367,
+        "null_sd_kcal": 0.363,
+        "null_best_kcal": -8.954,
+        "nulls_the_observation_may_not_beat": 0,
+        "score_threshold_kcal": -8.954,
+        "minimum_detectable_effect_kcal": 0.587,
+        "minimum_detectable_effect_in_null_sd": 1.62,
+        "asymptotic_requirement_in_null_sd": 1.6449,
+        "asymptotic_requirement_kcal": 0.597,
+        "what_a_larger_null_buys": "At any n this test asks whether the candidate falls in the most extreme 5% of its own permutation distribution. With a null spread of 0.363 kcal/mol that boundary sits about 0.597 kcal/mol better than the null mean. A larger null sharpens the estimate of that boundary and relaxes what is attainable, from beating every control down to that quantile, but no further. An advantage below roughly 0.60 kcal/mol therefore cannot be made significant by adding control sequences, however many are added. Averaging seeds per control is a different matter and does move the boundary: see seeds_needed.",
+        "verdict": "with n = 31 at alpha = 0.05, the observation must score at or below -8.954 kcal/mol, which is 0.587 kcal/mol better than the null mean. An advantage smaller than that cannot be detected by this test at this n, however real it is."
+      },
+      "power_by_mean": {
+        "n_null": 31,
+        "alpha": 0.05,
+        "smallest_attainable_p": 0.0312,
+        "null_mean_kcal": -8.367,
+        "null_sd_kcal": 0.363,
+        "null_best_kcal": -8.954,
+        "nulls_the_observation_may_not_beat": 0,
+        "score_threshold_kcal": -8.954,
+        "minimum_detectable_effect_kcal": 0.587,
+        "minimum_detectable_effect_in_null_sd": 1.62,
+        "asymptotic_requirement_in_null_sd": 1.6449,
+        "asymptotic_requirement_kcal": 0.597,
+        "what_a_larger_null_buys": "At any n this test asks whether the candidate falls in the most extreme 5% of its own permutation distribution. With a null spread of 0.363 kcal/mol that boundary sits about 0.597 kcal/mol better than the null mean. A larger null sharpens the estimate of that boundary and relaxes what is attainable, from beating every control down to that quantile, but no further. An advantage below roughly 0.60 kcal/mol therefore cannot be made significant by adding control sequences, however many are added. Averaging seeds per control is a different matter and does move the boundary: see seeds_needed.",
+        "verdict": "with n = 31 at alpha = 0.05, the observation must score at or below -8.954 kcal/mol, which is 0.587 kcal/mol better than the null mean. An advantage smaller than that cannot be detected by this test at this n, however real it is."
+      },
+      "effect_in_null_terms": {
+        "observed_kcal": -8.855,
+        "null_mean_kcal": -8.367,
+        "null_sd_kcal": 0.363,
+        "advantage_over_null_mean_kcal": 0.488,
+        "advantage_in_null_sd": 1.35,
+        "percentile_of_the_null_the_observation_sits_at": 9.7,
+        "percent_of_null_members_scoring_at_least_as_well": 9.7,
+        "reading": "The observation sits 1.35 null standard deviations from the null mean, inside the bulk of its own permutation distribution. The 5 percent boundary is 1.64 SD. No sample size moves that boundary, so this is not a small effect awaiting a larger null: it is an effect this design cannot distinguish from sequence order noise at all."
+      },
+      "margin_over_parent": {
+        "parent_id": "contender_g01_CPHWRPWHC",
+        "parent_best_kcal": -8.644,
+        "candidate_best_kcal": -8.855,
+        "margin_kcal": 0.211,
+        "derived": "measured in this run, not a stored constant"
+      },
+      "seeds_needed_for_the_margin": {
+        "margin_kcal": 0.211,
+        "control_spread_kcal": 0.3628,
+        "alpha": 0.05,
+        "power": 0.8,
+        "seeds_per_control_to_reach_the_boundary": 8,
+        "docking_runs_to_reach_the_boundary": 320,
+        "seeds_per_control_for_the_stated_power": 19,
+        "docking_runs_for_the_stated_power": 760,
+        "reading": "A margin of 0.211 kcal/mol against a control spread of 0.363 cannot be resolved by adding controls. Averaging seeds shrinks the spread by about sqrt(m), so reaching the one-sided 5% boundary needs about 8 seeds per control, roughly 320 docking runs, and 80% power needs about 19 seeds, roughly 760 runs. State it as beyond reach at this level of replication, with that cost, not as beyond reach in principle."
+      },
+      "observed_effect_kcal": 0.488,
+      "observed_effect_against_minimum_detectable": {
+        "observed_advantage_over_null_mean_kcal": 0.488,
+        "minimum_detectable_at_this_n_kcal": 0.587,
+        "ratio": 0.83,
+        "reading": "If the observed advantage is well below the minimum detectable effect, a non-significant p value says the test was too small to see an effect of that size, not that no effect exists. Neither direction is then supportable from this test and the honest word is uninformative."
+      },
+      "both_statistics_agree": true
+    }
+  },
+  "box_size_effect": {
+    "status": "not run",
+    "reason": "tier 3 rows absent"
+  },
+  "calcium_condition": {
+    "status": "not run",
+    "reason": "obabel produced a PDBQT with no Ca atom type in it, so the ion did not survive conversion. The with-calcium condition cannot be run.",
+    "consequence": "Every score in this report comes from a receptor with the conserved structural Ca2+ removed. That is a stated limitation, not a neutral choice: the metal sits beside the inhibitor subsites and one of its coordinating residues also hydrogen bonds acarbose."
+  },
+  "conformer_seed_effect": {
+    "status": "not run",
+    "reason": "tier 4 rows absent"
+  },
+  "off_target_selectivity": {
+    "status": "not run",
+    "reason": "tier 5 rows absent"
+  },
+  "seed_sensitivity": {
+    "per_entity_score_range_kcal": {
+      "acarbose_native": 0.101,
+      "contender_g01_CPHWRPWHC": 0.869,
+      "contender_mutant_P2A_CAHWRPWHC": 1.791,
+      "contender_mutant_P6A_CPHWRAWHC": 0.854,
+      "naive_baseline_CRRRWWRRRRC": 1.18
+    },
+    "median_range": 0.869,
+    "max_range": 1.791,
+    "interpretation": "This is the spread the existing pipeline could not see, because it never passed a seed to Vina. Any score difference smaller than this spread is not a result."
+  },
+  "disulfide_integrity_failures": "none outside 2.00 to 2.15 A",
+  "size_confound": {
+    "all_docked_entities": {
+      "n": 35,
+      "heavy_atom_range": [
+        84.0,
+        118.0
+      ],
+      "slope_kcal_per_heavy_atom": 0.0166,
+      "intercept_kcal": -9.825,
+      "pearson_r": 0.248,
+      "r_squared": 0.062,
+      "interpretation": "Multiply the slope by the heavy-atom difference between two molecules to get the score difference attributable to size alone, before any sequence effect. Compare that with the difference being claimed."
+    },
+    "within_null_a": {
+      "n": 31,
+      "heavy_atom_range": [
+        86.0,
+        86.0
+      ],
+      "heavy_atom_span": 0.0,
+      "reason": "the heavy-atom counts in this set span only 0 atoms, which is too narrow to fit a slope worth reporting. Size cannot be ruled out as a confound from within a set whose members are all nearly one size. Use the slope measured over the full 260-contender ledger instead, recorded in PROTOCOL.md section 4.",
+      "slope_withheld": true
+    },
+    "within_null_b": {
+      "reason": "only 0 entries carry both a score and an atom count"
+    },
+    "why_this_is_here": "Vina's score grows with ligand size. The null distribution the existing campaign reports is built from permutations of the wild type at 86 heavy atoms, while the lead it is compared against has 84, so that comparison carries a size difference as well as a sequence difference. Null B in this package fixes the pairing; the slope is reported so the residual size term can be subtracted rather than assumed away."
+  },
+  "ligand_efficiency": {
+    "per_entity": {
+      "contender_g01_CPHWRPWHC": {
+        "vina_kcal": -8.644,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.1005
+      },
+      "contender_mutant_P2A_CAHWRPWHC": {
+        "vina_kcal": -8.855,
+        "heavy_atoms": 84,
+        "kcal_per_heavy_atom": -0.1054
+      },
+      "contender_mutant_P6A_CPHWRAWHC": {
+        "vina_kcal": -8.614,
+        "heavy_atoms": 84,
+        "kcal_per_heavy_atom": -0.1025
+      },
+      "naive_baseline_CRRRWWRRRRC": {
+        "vina_kcal": -7.902,
+        "heavy_atoms": 118,
+        "kcal_per_heavy_atom": -0.067
+      },
+      "scrambled_01_CHRPWHPWC": {
+        "vina_kcal": -7.832,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0911
+      },
+      "scrambled_02_CRHWPPWHC": {
+        "vina_kcal": -8.665,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.1008
+      },
+      "scrambled_03_CRWPHWHPC": {
+        "vina_kcal": -8.301,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0965
+      },
+      "scrambled_04_CWWPRHHPC": {
+        "vina_kcal": -8.47,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0985
+      },
+      "scrambled_05_CHRWHPWPC": {
+        "vina_kcal": -8.705,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.1012
+      },
+      "scrambled_06_CWPRPHHWC": {
+        "vina_kcal": -8.749,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.1017
+      },
+      "scrambled_07_CPWHWHRPC": {
+        "vina_kcal": -7.844,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0912
+      },
+      "scrambled_08_CWPHWRPHC": {
+        "vina_kcal": -8.815,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.1025
+      },
+      "scrambled_09_CHPRWHWPC": {
+        "vina_kcal": -8.461,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0984
+      },
+      "scrambled_10_CWPRHHPWC": {
+        "vina_kcal": -8.197,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0953
+      },
+      "scrambled_11_CPWWRPHHC": {
+        "vina_kcal": -8.584,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0998
+      },
+      "scrambled_12_CRPPHHWWC": {
+        "vina_kcal": -8.173,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.095
+      },
+      "scrambled_13_CRPHHPWWC": {
+        "vina_kcal": -8.475,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0985
+      },
+      "scrambled_14_CHPPWWRHC": {
+        "vina_kcal": -8.294,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0964
+      },
+      "scrambled_15_CHRPHPWWC": {
+        "vina_kcal": -7.869,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0915
+      },
+      "scrambled_16_CPHWHPWRC": {
+        "vina_kcal": -8.565,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0996
+      },
+      "scrambled_17_CPHWPRWHC": {
+        "vina_kcal": -8.323,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0968
+      },
+      "scrambled_18_CPRWPHWHC": {
+        "vina_kcal": -8.954,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.1041
+      },
+      "scrambled_19_CWPHHRPWC": {
+        "vina_kcal": -7.853,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0913
+      },
+      "scrambled_20_CHWWPRPHC": {
+        "vina_kcal": -8.205,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0954
+      },
+      "scrambled_21_CPPWRHWHC": {
+        "vina_kcal": -8.87,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.1031
+      },
+      "scrambled_22_CPHWWPHRC": {
+        "vina_kcal": -8.924,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.1038
+      },
+      "scrambled_23_CHHRWWPPC": {
+        "vina_kcal": -8.773,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.102
+      },
+      "scrambled_24_CWHPHRWPC": {
+        "vina_kcal": -7.976,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0927
+      },
+      "scrambled_25_CRPPHWHWC": {
+        "vina_kcal": -8.594,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0999
+      },
+      "scrambled_26_CPRPHWWHC": {
+        "vina_kcal": -8.504,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0989
+      },
+      "scrambled_27_CRWWPPHHC": {
+        "vina_kcal": -8.474,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0985
+      },
+      "scrambled_28_CHPHWWPRC": {
+        "vina_kcal": -8.106,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0943
+      },
+      "scrambled_29_CWWRHPHPC": {
+        "vina_kcal": -8.226,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0957
+      },
+      "scrambled_30_CWRWHPPHC": {
+        "vina_kcal": -7.948,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0924
+      },
+      "scrambled_31_CWHPRWHPC": {
+        "vina_kcal": -7.636,
+        "heavy_atoms": 86,
+        "kcal_per_heavy_atom": -0.0888
+      }
+    },
+    "note": "Score divided by heavy-atom count, reported beside the raw score rather than instead of it. A ranking that reverses between the two is a ranking by molecular weight.",
+    "rank_agreement_raw_vs_efficiency": {
+      "spearman": 0.9889,
+      "best_by_raw_score": "scrambled_18_CPRWPHWHC",
+      "best_by_efficiency": "contender_mutant_P2A_CAHWRPWHC",
+      "same_winner": false
+    }
+  },
+  "vina_vinardo_agreement": {
+    "n_entities": 35,
+    "spearman_rank_correlation": 0.8137,
+    "mean_absolute_difference_kcal": 3.226,
+    "what_it_is_not": "Vinardo is a reparameterisation of the same functional form as Vina, scored on the same pose by the same program. High agreement between them is not independent confirmation of anything; it is one method agreeing with itself. Reported because disagreement would be informative, not because agreement is."
+  },
+  "noise_floor": {
+    "claimed_advantage_of_lead_over_null_mean_kcal": null,
+    "median_score_range_across_docking_seeds_kcal": 0.0,
+    "max_score_range_across_docking_seeds_kcal": 1.791,
+    "median_pose_rmsd_across_docking_seeds_A": 7.993,
+    "conformer_seed_spread_kcal": null,
+    "vina_reference_standard_error_kcal": 2.85,
+    "vina_reference_standard_error_source": "the error figure the existing campaign already uses for Vina's scoring function; it is a property of the scoring function, not of this run, and it is quoted here only to keep effect sizes in perspective",
+    "minimum_detectable_effect_kcal": null,
+    "boundary_a_larger_null_would_not_move_kcal": null,
+    "advantage_in_null_sd": null,
+    "claimed_advantage_is_smaller_than": "none of the measured sources",
+    "reading": "The claimed advantage exceeds every measured source of spread listed here, which is a necessary condition for reporting it and not a sufficient one.",
+    "sign_convention": "a more negative Vina score is better, so an advantage is null mean minus candidate score and a negative advantage means the candidate scored worse than its own null"
+  }
+}

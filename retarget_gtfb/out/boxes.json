@@ -1,0 +1,83 @@
+{
+  "receptor_pdbqt": "/home/drnemo/projects/DrNemo-Caries-Foundry-retarget/retarget_gtfb/receptor/8FJC_receptor.pdbqt",
+  "calcium_condition": {
+    "ca_ions_in_file": 2,
+    "ca_ions_kept": 1,
+    "ions": [
+      {
+        "chain": "A",
+        "resnum": "1201",
+        "distance_to_box_centre_A": 12.56,
+        "distance_to_triad_centroid_A": 12.77,
+        "kept": true
+      },
+      {
+        "chain": "B",
+        "resnum": "1201",
+        "distance_to_box_centre_A": 75.97,
+        "distance_to_triad_centroid_A": 76.32,
+        "kept": false
+      }
+    ],
+    "keep_radius_A": 15.0,
+    "usable": false,
+    "receptor_pdbqt": null,
+    "problem": "obabel produced a PDBQT with no Ca atom type in it, so the ion did not survive conversion. The with-calcium condition cannot be run."
+  },
+  "receptor_pdb": "/home/drnemo/projects/DrNemo-Caries-Foundry-retarget/retarget_gtfb/receptor/8FJC_receptor.pdb",
+  "native_ligand_pdbqt": "/home/drnemo/projects/DrNemo-Caries-Foundry-retarget/retarget_gtfb/receptor/8FJC_native_ligand.pdbqt",
+  "native_ligand_pdb": "/home/drnemo/projects/DrNemo-Caries-Foundry-retarget/retarget_gtfb/receptor/8FJC_native_ligand.pdb",
+  "native_ligand_chain_in_8fjc": "C",
+  "native_ligand_atoms": 44,
+  "centre": [
+    -10.873,
+    18.53,
+    7.31
+  ],
+  "centre_definition": "centroid of the heavy atoms of the bound acarbose nearest chain A",
+  "triad_centre": [
+    -15.874,
+    18.088,
+    10.163
+  ],
+  "triad_oxygens_used": {
+    "ASP451": [
+      "OD1",
+      "OD2"
+    ],
+    "GLU489": [
+      "OE1",
+      "OE2"
+    ],
+    "ASP562": [
+      "OD1",
+      "OD2"
+    ]
+  },
+  "centre_separation_A": 5.774,
+  "acarbose_extent_A": [
+    14.77,
+    11.49,
+    12.66
+  ],
+  "boxes": {
+    "wide_28": {
+      "size": [
+        28.0,
+        28.0,
+        28.0
+      ]
+    },
+    "tight_auto": {
+      "size": [
+        23.0,
+        19.5,
+        21.0
+      ],
+      "margin_A": 8.0
+    }
+  },
+  "heteroatoms_within_6A_of_centre": [],
+  "receptor_atoms": 6624,
+  "source_sha256": "2af53fc700cd1473fdee9b51051f2b936ee2ea666bd2d3a38808f0b48fab350c"
+}
