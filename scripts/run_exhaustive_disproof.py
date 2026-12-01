@@ -305,9 +305,14 @@ def _build_cyclic_pdbqt_or_pdb(
     Chem.SanitizeMol(mol)
     params = AllChem.ETKDGv3()
     if seed is not None:
-        params.randomSeed = 42 if seed == 42 else seed
+        # Plain pass-through. This read "42 if seed == 42 else seed", which is the
+        # identity for every integer and so fixed nothing, while reading to anyone
+        # scanning the file as though this builder pinned the seed at 42. It does not:
+        # the seed is whatever the caller asks for, which is what the multi-seed angle
+        # needs. Behaviour is unchanged.
+        params.randomSeed = seed
     if AllChem.EmbedMolecule(mol, params) != 0 and seed is not None:
-        AllChem.EmbedMolecule(mol, useRandomCoords=True, maxAttempts=5000, randomSeed=42 if seed == 42 else seed)
+        AllChem.EmbedMolecule(mol, useRandomCoords=True, maxAttempts=5000, randomSeed=seed)
     try:
         AllChem.MMFFOptimizeMolecule(mol, maxIters=500)
     except Exception:

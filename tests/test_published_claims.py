@@ -18,6 +18,7 @@ Two things are pinned here.
 
 import hashlib
 import itertools
+import ast
 import json
 import re
 import math
@@ -157,10 +158,11 @@ def test_the_excluded_runs_input_conformer_is_the_campaigns():
     This pins the fact in both directions, because the one-directional version
     misleads. The five seeds' conformers are pairwise distinct, which is what an
     earlier version of this test checked, and that reads as though the seed 42
-    arm had a build of its own. It did not. Three of this repository's four
-    embedding call sites use ETKDGv3 with the seed fixed at 42, so asking for
-    seed 42 reproduces that input exactly. The fourth, in
-    run_falsification_campaign.py, uses the default embedding method and a lower
+    arm had a build of its own. It did not. This repository embeds at five call
+    sites: three fix the seed at the literal 42, two build with ETKDGv3, and one
+    does both. The builder this arm calls passes the caller's seed through, so
+    asking it for seed 42 embeds at 42 and reproduces that input exactly.
+    run_falsification_campaign.py uses the default embedding method and a lower
     MMFF cap, so it is not the same recipe and the match also says the file did
     not come from there. Either way the input says nothing about whether the
     docking was independent, and the docked pose is what rules the arm out.
@@ -180,21 +182,112 @@ def test_the_excluded_runs_input_conformer_is_the_campaigns():
         f"the five input conformers are no longer pairwise distinct: {seeds}")
 
 
-def test_the_embedding_seed_is_fixed_at_42_in_the_builder():
-    """The reason the page gives for the match has to be in the code."""
-    source = (REPO / "scripts" / "run_exhaustive_disproof.py").read_text()
-    assert "randomSeed = 42" in source or "randomSeed=42" in source, (
-        "the builder no longer fixes RDKit's embedding seed at 42, so the page's "
-        "explanation for seed 42 reproducing the campaign conformer is stale")
+NUMBER_WORDS = {0: "no", 1: "one", 2: "two", 3: "three", 4: "four", 5: "five",
+                6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten"}
+
+
+def _embedding_sites():
+    """Every RDKit EmbedMolecule call in product code, with two facts each.
+
+    Read out of the syntax tree rather than matched as a substring. The guard
+    this replaced asserted that the text "randomSeed = 42" or "randomSeed=42"
+    appeared somewhere in run_exhaustive_disproof.py, and that assertion passed
+    on a builder that fixed the seed at 42, on one that passed the caller's seed
+    straight through, and on one that read "42 if seed == 42 else seed", which
+    is the identity for every integer. A guard that cannot tell those three
+    apart cannot support the page's sentence about them.
+    """
+    sites = []
+    for path in sorted(REPO.rglob("*.py")):
+        rel = path.relative_to(REPO).parts
+        if rel[0] in {"tests", ".git", "build"}:
+            continue
+        for func in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            from_etkdg, pinned_to_42 = set(), set()
+            for node in ast.walk(func):
+                if not isinstance(node, ast.Assign) or not node.targets:
+                    continue
+                target = node.targets[0]
+                if (isinstance(target, ast.Name) and isinstance(node.value, ast.Call)
+                        and getattr(node.value.func, "attr", "") == "ETKDGv3"):
+                    from_etkdg.add(target.id)
+                if (isinstance(target, ast.Attribute) and target.attr == "randomSeed"
+                        and isinstance(target.value, ast.Name)
+                        and isinstance(node.value, ast.Constant) and node.value.value == 42):
+                    pinned_to_42.add(target.value.id)
+            for call in ast.walk(func):
+                if not (isinstance(call, ast.Call)
+                        and getattr(call.func, "attr", "") == "EmbedMolecule"):
+                    continue
+                handed = {arg.id for arg in call.args[1:] if isinstance(arg, ast.Name)}
+                keywords = {kw.arg: kw.value for kw in call.keywords}
+                seed = keywords.get("randomSeed")
+                sites.append({
+                    "where": f"{'/'.join(rel)}:{call.lineno}",
+                    "function": func.name,
+                    "uses_etkdgv3": bool(handed & from_etkdg),
+                    "fixes_seed_at_42": bool(handed & pinned_to_42) or (
+                        isinstance(seed, ast.Constant) and seed.value == 42),
+                })
+    return sites
+
+
+def test_the_pages_count_of_embedding_sites_is_the_sources_own():
+    """The page explains the seed 42 conformer match by counting embedding sites.
+
+    Those counts are read back out of the source here, so the sentence cannot
+    drift from the code it describes. The earlier text said three of four sites
+    used ETKDGv3 with the seed fixed at 42, which conflated two different
+    counts: three sites do fix the seed at the literal 42, two do build with
+    ETKDGv3, and only one does both.
+    """
+    sites = _embedding_sites()
+    total = len(sites)
+    fixed = sum(1 for s in sites if s["fixes_seed_at_42"])
+    etkdg = sum(1 for s in sites if s["uses_etkdgv3"])
+    both = sum(1 for s in sites if s["uses_etkdgv3"] and s["fixes_seed_at_42"])
+    assert total >= 2, f"no embedding sites found, so this guard proves nothing: {sites}"
+
+    # The page wraps its prose, so a sentence spans lines. Compare on one line.
+    page = re.sub(r"\s+", " ", (REPO / "docs" / "index.html").read_text(encoding="utf-8"))
+    required = [
+        f"embeds a conformer at {NUMBER_WORDS[total]} call sites",
+        f"{NUMBER_WORDS[fixed]} of them fix the embedding seed at the literal 42",
+        f"{NUMBER_WORDS[etkdg]} build with RDKit's ETKDGv3",
+        f"exactly {NUMBER_WORDS[both]} does both",
+    ]
+    for phrase in required:
+        assert phrase.lower() in page.lower(), (
+            f"the page does not state the source's own count: expected "
+            f"{phrase!r}; sites are {sites}")
+
+
+def test_the_builder_this_angle_calls_passes_the_seed_through():
+    """The page says this builder is not one of the sites that fix the seed.
+
+    If it ever pins the seed, the multi-seed angle stops varying the conformer
+    and every figure it publishes about pose spread becomes meaningless, so this
+    is worth pinning on its own.
+    """
+    builder = [s for s in _embedding_sites()
+               if s["function"] == "_build_cyclic_pdbqt_or_pdb"]
+    assert builder, "the multi-seed builder no longer embeds a conformer"
+    pinned = [s["where"] for s in builder if s["fixes_seed_at_42"]]
+    assert not pinned, (
+        f"the multi-seed builder now fixes RDKit's embedding seed at 42 at {pinned}, "
+        f"so the five seeds no longer produce five conformers and the page's "
+        f"pass-through clause is wrong")
 
 
 def test_the_campaign_scripts_build_recipe_is_not_the_seeded_one():
     """The page says the conformer match is expected for the ETKDGv3 paths and
     not for the campaign script's own. Both halves have to hold in the source.
 
-    Three call sites build with ETKDGv3 and a fixed seed of 42. The fourth, in
-    run_falsification_campaign.py, calls EmbedMolecule with a bare randomSeed
-    and no parameter object, then optimises with a lower iteration cap. If that
+    Two call sites build with ETKDGv3, and run_falsification_campaign.py
+    calls EmbedMolecule with a bare randomSeed and no parameter object, then
+    optimises with a lower iteration cap. If that
     ever becomes the same recipe, the page's second clause is wrong.
     """
     etkdg = REPO / "scripts" / "run_exhaustive_disproof.py"
