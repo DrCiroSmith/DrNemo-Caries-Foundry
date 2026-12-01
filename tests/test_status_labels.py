@@ -15,6 +15,7 @@ not carry, and that a classification in the code depends on something.
 """
 
 import ast
+import json
 import re
 from pathlib import Path
 
@@ -518,3 +519,78 @@ def test_the_benchmark_sheet_does_not_advertise_mmff94_as_a_component():
         "without saying the outcome is unrecorded")
     assert "MMFF94 attempted" in text, (
         "FALSIFICATION_BENCHMARK.md no longer says MMFF94 is only attempted")
+
+
+# The three surfaces above are the ones a reader of the README, the page or the
+# dashboard sees. Two more surfaces state the same count and were not read by
+# any test until a pitch line in SOP_00 was found claiming five cleared angles
+# while SOP_01 and SOP_05, in the same directory, printed the count as zero. A
+# served pose file is the other: its REMARK header is the only place a reader
+# of the 3D studio can read a verdict, and one of them headed itself a Pareto
+# champion with six of six gates cleared.
+NOTEBOOKS = sorted((REPO / "notebooks").glob("*.ipynb"))
+POSE_FILES = sorted(
+    list((REPO / "docs" / "data").glob("*.pdb"))
+    + list((REPO / "demo_data").rglob("*.pdb"))
+)
+
+# A count of cleared angles, however it is phrased. Each pattern captures the
+# number so the test can fail on the number rather than on the wording.
+CLEARED_COUNT = (
+    re.compile(r"cleared\s+(\d+)", re.I),
+    re.compile(r"(\d+)\s*(?:/|of)\s*12\s+[A-Za-z\- ]{0,24}(?:gates|angles|hurdles)", re.I),
+    re.compile(r"(\d+)\s+PASSED_IN_SILICO"),
+    re.compile(r"(\d+)\s+[A-Za-z\- ]{0,16}(?:hurdles|gates)\s+cleared", re.I),
+)
+
+
+def _notebook_prose(path):
+    """Every markdown line in a notebook, as one string."""
+    nb = json.loads(path.read_text())
+    return "\n".join(
+        "".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "markdown"
+    )
+
+
+@pytest.mark.parametrize("path", NOTEBOOKS, ids=lambda p: p.name)
+def test_no_notebook_states_a_nonzero_count_of_cleared_angles(path):
+    """SOP_00 told the reader to pitch five cleared angles out of twelve.
+
+    The battery records no pass, so every count of cleared angles in every
+    notebook has to be zero. This reads the notebooks because SOP_00's pitch
+    text is not in scripts/build_educational_sops.py and so regenerating the
+    notebooks would not have caught it.
+    """
+    prose = _notebook_prose(path)
+    claimed = [m for pat in CLEARED_COUNT for m in pat.findall(prose)]
+    nonzero = [c for c in claimed if c.strip("0") != ""]
+    assert not nonzero, (
+        f"{path.name} states {nonzero} cleared angles. The README verdict is "
+        "no passes, so the only count this file may state is zero.")
+
+
+@pytest.mark.parametrize("path", POSE_FILES, ids=lambda p: p.name)
+def test_no_pose_header_states_a_pass_or_a_rank_without_withdrawing_it(path):
+    """docs/data/3AIC_docked_complex_CAHWRPWHC.pdb:7 was the live surface.
+
+    The header is served with the file and read by the 3D studio, so a verdict
+    in it reaches a reader who never opens the README. A header may name the
+    withdrawn claim, which is how the correction is recorded, but then it has
+    to say that it is withdrawn.
+    """
+    header = []
+    for line in path.read_text().splitlines():
+        if line.startswith(("ATOM", "HETATM")):
+            break
+        header.append(line)
+    header = "\n".join(header)
+    claims = [
+        p for p in ("gates cleared", "pareto champion", "PASSED_IN_SILICO")
+        if p.lower() in header.lower()
+    ]
+    claims += [m for pat in CLEARED_COUNT for m in pat.findall(header)]
+    if claims:
+        assert "withdrawn" in header.lower(), (
+            f"{path.name} states {claims} in its header and does not say the "
+            "claim is withdrawn. The battery records no pass and pareto_rank "
+            "is assigned from the falsification status, not computed.")
