@@ -307,3 +307,15 @@ Two of those tests cannot say anything in a bare checkout and will skip rather t
 pass loudly: one needs a git work tree to check that the files it reads are tracked,
 and one needs `out/poses`, which exists only on the machine that ran the docking.
 A skip is not a pass and the output names which.
+
+A green check tests the merge of this branch into `main`, not this branch. That is not
+the same thing, and on 2026-12-01 it caught a test of mine that passed on the branch and
+failed on the merge: `main` had rewritten a file the test read, and the test pinned one
+literal way of writing a line rather than the property the line had to have. Running the
+suite on the branch, even in a clean checkout of the pushed ref, cannot see that. The
+check is to merge `main` in and run it there.
+
+Two of these tests read files outside `retarget_gtfb`, both owned by `main` rather than
+by this branch, because the pre-registered argument in 4.1b rests on what they do. They
+test the property through the syntax tree and not the wording, so `main` is free to
+rewrite the line.

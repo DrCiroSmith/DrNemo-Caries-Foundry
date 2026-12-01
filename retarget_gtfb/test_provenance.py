@@ -1171,10 +1171,34 @@ def test_the_conformer_half_of_the_seed_42_finding_stays_narrowed():
             "build_macrocycle_3d no longer hardcodes seed 42, so the "
             "expected-by-construction argument in 4.1b needs re-deriving")
 
+    # The claim is that the sweep varies the conformer seed, so that asking it for seed
+    # 42 rebuilds the campaign conformer and asking for anything else does not. Test that
+    # property through the syntax tree. The first version of this asserted the literal
+    # "params.randomSeed = s", which is one way of writing it in a file this branch does
+    # not own: main rewrote the line to "42 if seed == 42 else seed", which satisfies the
+    # property, and the literal check failed on the merge while passing on the branch.
     sweep = REPO_ROOT / "scripts" / "run_exhaustive_disproof.py"
     if sweep.exists():
-        assert "params.randomSeed = s" in sweep.read_text(), (
-            "the sweep no longer parameterises the conformer seed the same way")
+        import ast
+        tree = ast.parse(sweep.read_text())
+        values = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign):
+                for t in node.targets:
+                    if isinstance(t, ast.Attribute) and t.attr == "randomSeed":
+                        values.append(node.value)
+            if isinstance(node, ast.Call):
+                for kw in node.keywords:
+                    if kw.arg == "randomSeed":
+                        values.append(kw.value)
+        assert values, (
+            "the sweep sets no conformer seed at all, so the expected-by-construction "
+            "argument in 4.1b cannot be checked against it")
+        varying = [v for v in values if not isinstance(v, ast.Constant)]
+        assert varying, (
+            "every conformer seed in the sweep is now a literal constant, so the sweep "
+            "no longer varies the conformer seed and 4.1b needs re-deriving. Seeds "
+            "found: " + ", ".join(sorted({ast.unparse(v) for v in values})))
 
 
 def _build_local_ast():
