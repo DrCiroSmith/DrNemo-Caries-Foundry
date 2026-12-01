@@ -681,3 +681,111 @@ def test_the_banner_withdrawal_matches_the_citation_still_in_the_body():
         assert doi in tex, f"the banner no longer carries the DOI {doi}"
     assert "PubMed" in banner, (
         "the banner no longer credits PubMed for the two records it rests on")
+
+
+def _preprint_banner():
+    """The superseded warning box, located structurally and not by its wording.
+
+    The box is the one \\fbox in the document, and it ends with the \\end{center}
+    that follows it. Returned whitespace-flattened so a reflowed paragraph reads
+    the same to a test as an unreflowed one.
+    """
+    text = PREPRINT_TEX.read_text(encoding="utf-8")
+    start = text.index(r"\fbox{")
+    end = text.index(r"\end{center}", start)
+    return _flat(text[start:end])
+
+
+def _preprint_table_labels():
+    """The classification in the last column of each angle row of the matrix."""
+    import re as _re
+    found = {}
+    for line in PREPRINT_TEX.read_text(encoding="utf-8").splitlines():
+        m = _re.match(r"\s*(\d{1,2})\s*&", line)
+        if not m or not line.rstrip().endswith(r"\\"):
+            continue
+        tail = _re.findall(r"\\texttt\{([A-Z\\_]+)\}\s*\\\\\s*$", line)
+        if tail:
+            found[int(m.group(1))] = tail[0].replace("\\", "")
+    return found
+
+
+def _readme_table_labels():
+    """The same column of the README's recomputed table."""
+    import re as _re
+    row = _re.compile(r"^\|\s*\*\*(\d+)\*\*\s*\|.*\|\s*`([A-Z_]+)`\s*\|?\s*(?:here)?\s*\|?\s*$")
+    found = {}
+    for line in (REPO / "README.md").read_text(encoding="utf-8").splitlines():
+        m = row.match(line.strip())
+        if m:
+            found[int(m.group(1))] = m.group(2)
+    return found
+
+
+def test_the_banner_names_every_angle_the_two_tables_disagree_on():
+    """This document is retained unaltered, so the warning box carries the audit.
+
+    Its matrix labels five angles a pass and the recomputed battery in the README
+    records none. Because the body is deliberately frozen as a record of the
+    earlier claims, the only honest place for that is the box at the front, and a
+    reader who takes the table at face value has to be told which rows the
+    recomputation overturned.
+
+    This asserts the property and not the prose: every angle whose two labels
+    differ has to be named in the box. Reword the paragraph freely, add an angle
+    to either table, or change a label on either side, and the test follows. It
+    does not check that the box states the labels themselves, because the two
+    tables already hold those and a second copy in the box would be a third
+    surface to drift.
+    """
+    preprint = _preprint_table_labels()
+    readme = _readme_table_labels()
+    assert sorted(preprint) == list(range(1, 13)), (
+        f"parsed angles {sorted(preprint)} from the matrix. If the table was "
+        "reformatted, fix the pattern rather than deleting this test.")
+    assert sorted(readme) == list(range(1, 13)), (
+        f"parsed angles {sorted(readme)} from the README table.")
+
+    differ = sorted(n for n in preprint if preprint[n] != readme[n])
+    assert differ, (
+        "the two tables now agree on all twelve angles. If that is real, this "
+        "test and the paragraph it guards should go together.")
+
+    banner = _preprint_banner()
+    missing = [n for n in differ
+               if not re.search(rf"Angle~{n}\b", banner)]
+    assert not missing, (
+        f"the matrix and the README disagree on angles {differ}, and the "
+        f"superseded box does not name {missing}. A reader of the table is not "
+        "told those rows were overturned.")
+
+
+def test_the_banner_names_angle_eleven_while_the_matrix_quotes_a_drift_figure():
+    """A pass and a figure for a computation the committed report says never ran.
+
+    The matrix cell for Angle 11 states a relaxation drift RMSD. The committed
+    report carries no drift figure for that angle and records the missing
+    dependencies as the reason. Keyed off the artefact, so installing openmm and
+    rerunning retires this test by making its premise false.
+    """
+    import json
+    report = json.loads((REPO / "data" / "exhaustive_disproof_report.json")
+                        .read_text(encoding="utf-8"))
+    angle11 = [a for a in report["angles"] if a.get("angle") == 11]
+    assert angle11, "angle 11 is no longer in the committed report"
+    if angle11[0].get("heavy_atom_drift_rmsd_angstrom") is not None:
+        return
+
+    row = next((l for l in PREPRINT_TEX.read_text(encoding="utf-8").splitlines()
+                if re.match(r"\s*11\s*&", l) and l.rstrip().endswith(r"\\")), None)
+    assert row is not None, "angle 11's row is no longer in the matrix"
+    if not re.search(r"\d\.\d+\s*\\text\{\s*\\AA", row) and "\\AA" not in row:
+        return
+
+    banner = _preprint_banner()
+    assert re.search(r"Angle~11\b", banner), (
+        "the matrix quotes a drift figure for Angle 11 and the committed report "
+        "records none, so the superseded box has to say so: " + row.strip()[:160])
+    assert "exhaustive\\_disproof\\_report.json" in banner or \
+           "exhaustive_disproof_report.json" in banner, (
+        "the box names Angle 11 but not the artefact a reader would check")

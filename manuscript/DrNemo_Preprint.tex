@@ -81,7 +81,37 @@ entries fail this project's own gate of $\Delta\Delta G \le -0.80$ kcal/mol, the
 CPHWRPWHC among them at $-0.16$, while only 70 rows carry the status
 \texttt{FALSIFIED\_AMYLASE\_CROSSREACTIVITY}, because \texttt{falsification\_status}
 records the first gate a row failed and not every gate. The lead clears that same gate by
-0.048 kcal/mol, which \texttt{README.md} already states is inside the scoring noise.}}
+0.048 kcal/mol, which \texttt{README.md} already states is inside the scoring noise.
+
+\medskip
+
+\textbf{The disproof matrix in Table~\ref{tab:disproof} labels five angles a pass and the
+recomputed battery records none.} Six of the twelve classifications in that table disagree
+with the labels \texttt{README.md} publishes for the same angles after recomputation.
+Angle~1 is \texttt{INCONCLUSIVE\_WITHIN\_NOISE} here and \texttt{CALIBRATION\_FAILED}
+there; Angle~2 is \texttt{PASSED\_IN\_SILICO} here and
+\texttt{SCORE\_REPRODUCIBLE\_POSE\_NOT} there; Angle~6 is \texttt{PASSED\_IN\_SILICO} here
+and \texttt{NO\_HOTSPOT\_IDENTIFIED} there; Angle~9 is \texttt{PASSED\_IN\_SILICO} here and
+\texttt{INCONCLUSIVE\_WITHIN\_NOISE} there; Angle~11 is \texttt{PASSED\_IN\_SILICO} here and
+\texttt{NOT\_COMPUTED} there; and Angle~12 is \texttt{PASSED\_IN\_SILICO} here and
+\texttt{COMPOSITION\_ARITHMETIC\_ONLY} there. The other six agree. Three of the five passes
+should be read with their specifics on the page. Angle~11's cell states a relaxation drift
+RMSD of $0.92\,\text{\AA}$, and the committed report
+\texttt{data/exhaustive\_disproof\_report.json} carries no drift figure for that angle at
+all: its entry reads \texttt{NOT\_COMPUTED} with provenance \texttt{not\_computed} and
+records that rdkit, openmm and pdbfixer are not installed, so no relaxation was run, which
+makes both the figure and the pass claims about a computation that did not take place.
+Angle~12's pass, by \texttt{README.md}'s own account of the code, was written as the
+literal string \texttt{PASSED\_IN\_SILICO} while the two gate booleans were computed and
+discarded, so it would have read as a pass had both criteria failed. Angle~2's figures of
+$N=5$ and $-8.10 \pm 0.37$ kcal/mol include a fifth run whose docked pose is byte-identical
+to the campaign pose across all nine output modes, so it is not an independent replicate;
+over the four independent runs the score is $-8.08 \pm 0.41$ kcal/mol as a population SD
+while the mean pairwise pose RMSD is $9.11\,\text{\AA}$. One narrower point: Angle~1's cell
+measures the $4.51\,\text{\AA}$ redocking against a ``$2.0$ to $4.0\,\text{\AA}$ standard''
+where the convention stated elsewhere in this repository, and in the source this project
+cites for it, is $2.0\,\text{\AA}$. That result fails either figure, so the widening does
+not change the outcome of the angle.}}
 \end{center}
 
 \vspace{1em}
