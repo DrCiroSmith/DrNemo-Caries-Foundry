@@ -2293,3 +2293,109 @@ def test_a_missing_receptor_file_cannot_be_docked_under_a_placeholder_tag():
     assert rd.placeholder_receptors(jobs) == [], (
         "with a real content tag on every job the check still objects, so it would "
         "refuse runs that are perfectly identifiable")
+
+
+def test_the_readme_run_counts_are_what_the_plan_and_the_committed_rows_give():
+    """The README offers him two scopes with job counts, and he will budget hours on them.
+
+    The counts are not written down anywhere the runner reads, so prose and plan can
+    drift apart silently. They are derived here from build_jobs, the committed resume
+    set and narrow_jobs, and the README's own sentences are required to carry the derived
+    values. It fails in both directions: if the prose number is edited it no longer
+    matches, and if the plan changes the derived number moves and the prose no longer
+    matches either.
+
+    The occasion was a heading of mine that called the 125 "the registered scope". The
+    body of the same section said, twenty lines lower, that the remaining 78 complete
+    null A's registered scope. A heading contradicting its own body is the defect I had
+    logged against his published page that morning, in my own document this time, so the
+    sentence that states what the 125 leaves unrun now has to be inside that section.
+    """
+    import json
+    import re
+    import importlib
+    rd = importlib.import_module("run_docking")
+
+    jobs = _jobs_without_a_receptor([2])
+    tag = None
+    done = set()
+    results = HERE / "out" / "results.jsonl"
+    for line in results.read_text().splitlines():
+        if line.strip():
+            rec = json.loads(line)
+            done.add(rec.get("identity") or rec.get("key", "").split("|", 1)[-1])
+            tag = tag or rec.get("receptor_tag")
+    assert tag, "no receptor tag on the committed rows, so no identity can match"
+    for j in jobs:
+        j["receptor_tag"] = tag
+
+    registered = len(jobs)
+    pending = [j for j in jobs if rd.identity(j) not in done]
+    null_b_all = rd.narrow_jobs(pending, ["null_b"], [])
+    null_a_s1 = rd.narrow_jobs(pending, ["null_a"], [1])
+    chosen = {rd.identity(j) for j in null_b_all} | {rd.identity(j) for j in null_a_s1}
+    two_command = len(null_b_all) + len(null_a_s1)
+    left_unrun = len([j for j in pending if rd.identity(j) not in chosen])
+
+    assert len(chosen) == two_command, (
+        "the two invocations overlap, so their counts cannot be added")
+    assert not (chosen & done), (
+        "one of the two invocations would redock a run already recorded")
+    assert two_command + left_unrun == len(pending), (
+        f"{two_command} + {left_unrun} != {len(pending)} pending")
+
+    readme = (HERE / "README_RUN_THIS.md").read_text()
+    for value, pattern, what in (
+        (two_command, r"That is {n} runs: ", "the two-command scope"),
+        (left_unrun, r"this leaves {n} of those unrun", "what that scope leaves unrun"),
+        (len(pending), r"with plain `--tiers 2`, is {n} runs", "all of pending tier 2"),
+        (registered, r"Tier 2 as registered is {n} runs", "tier 2 as registered"),
+    ):
+        rx = pattern.replace("{n}", str(value))
+        assert re.search(rx, readme), (
+            f"{what} is {value} runs on the plan and the committed rows, and no sentence "
+            f"in README_RUN_THIS.md states it that way. Looked for {rx!r}. He budgets "
+            "hours on these numbers, so prose and plan have to agree.")
+
+    i_head = readme.index("python3 run_docking.py --tiers 2 --only-kinds null_b --cpu 16")
+    i_next = readme.index("### The narrow scope", i_head)
+    section = readme[i_head:i_next]
+    assert "not the registered scope of tier 2" in section, (
+        "the section offering the smaller of the two three-seed scopes has to say inside "
+        "itself that it is not tier 2's registered scope, because a reader who stops at "
+        "the command will otherwise write 'pre-registered scope' in a methods section")
+
+
+def test_the_only_kinds_help_text_does_not_read_as_an_exclude_flag():
+    """--only-kinds includes the named kinds. Its help text said "keep out of".
+
+    narrow_jobs does `j["kind"] in kinds`, so naming null_b docks null B alone. The help
+    text read "run kinds to keep out of the selected tiers", which a reader takes as an
+    exclude flag, and acting on that reading would dock null A and leave the primary test
+    unrun. The behaviour was never wrong and no command had to change. This pins the
+    documented meaning against the implemented one.
+    """
+    import importlib
+    rd = importlib.import_module("run_docking")
+
+    jobs = _jobs_without_a_receptor([2])
+    kept = rd.narrow_jobs(jobs, ["null_b"], [])
+    assert kept and all(j["kind"] == "null_b" for j in kept), (
+        "narrowing to null_b returned something other than null B, so the flag is not "
+        "the include this test assumes")
+    dropped = [j for j in jobs if j["kind"] != "null_b"]
+    assert dropped, "tier 2 holds only null_b here, so include and exclude cannot differ"
+
+    import argparse
+    parser = None
+    src = (HERE / "run_docking.py").read_text()
+    i = src.index('ap.add_argument("--only-kinds"')
+    j = src.index('ap.add_argument("--only-dock-seeds"')
+    help_text = src[i:j]
+    assert "keep out of the selected tiers" not in help_text, (
+        "the --only-kinds help text still reads 'keep out of the selected tiers', which "
+        "describes an exclude flag, while narrow_jobs includes the kinds named")
+    assert "include, not " in help_text and "exclude" in help_text, (
+        "the --only-kinds help text has to say which way round it works, because the "
+        "earlier wording could be read either way")
+    del argparse, parser

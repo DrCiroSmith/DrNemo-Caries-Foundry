@@ -962,8 +962,10 @@ def main() -> int:
                          "Ca-retained receptor could not be built or this Vina build "
                          "refused it; out/boxes.json records why.")
     ap.add_argument("--only-kinds", default="",
-                    help="comma-separated run kinds to keep out of the selected tiers, "
-                         "for example null_b. The tiers are built exactly as registered "
+                    help="comma-separated run kinds to dock out of the selected tiers, "
+                         "dropping the rest from this invocation. It is an include, not "
+                         "an exclude: --only-kinds null_b docks null B and nothing else. "
+                         "The tiers are built exactly as registered "
                          "and this only narrows which of their runs are docked now, so "
                          "the remainder stays pending and can be docked later under the "
                          "same identities. Use it to reach one arm of a long tier "

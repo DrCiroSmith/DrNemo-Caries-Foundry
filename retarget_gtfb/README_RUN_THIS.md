@@ -226,7 +226,7 @@ November run completed 31: all of them null A at seed 1, none of them null B.
 Two scopes are open, and they differ in whether the test rests on one draw or on the
 three seeds that were pre-registered.
 
-### The registered scope: three seeds, and the gap in null A as well
+### Three seeds on the primary test, and the seed 1 gap in null A closed
 
 Null A at seed 1 holds 31 of its registered 39 members, so the secondary test as
 published rests on an arm 8 members short at one of its three seeds. This command fills
@@ -239,7 +239,12 @@ null B at all three registered seeds and the missing null A members at the same 
     python3 analyze.py
 
 That is 125 runs: 117 null B across seeds 1, 2 and 3, then the 8 null A members missing
-at seed 1. The two invocations select nothing in common and select none of the 31 rows
+at seed 1. It is not the registered scope of tier 2, and an earlier heading here called
+it that, which was wrong. Tier 2 as registered is 234 runs, 203 of them still pending,
+and this leaves 78 of those unrun: null A at seeds 2 and 3. What the 125 buys is the
+primary test at all three registered seeds, plus the seed 1 shortfall in the secondary
+closed. The secondary's own three-seed registration is still met at one seed only, so
+say that rather than "pre-registered scope" when you write the methods up. The two invocations select nothing in common and select none of the 31 rows
 already in `out/results.jsonl`, because resume keys on scientific identity and runs
 before narrowing. Confirm that for yourself with `--dry-run`, which lists what would be
 docked and docks nothing.
