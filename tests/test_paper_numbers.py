@@ -382,6 +382,34 @@ def test_the_crystallization_reference_is_cited_in_the_body():
     assert "Crystallization and preliminary X-ray analysis" in refs
 
 
+DENIES_A_SOURCE = re.compile(
+    r"uncited|untraceable|unsourced|unattributed|uncredited"
+    r"|(?:never|not|n't|no|nor|lacks?|lacking|without)\s+(?:\w+\s+){0,3}"
+    r"(?:cite[sd]?|cites|citation|citing|source[sd]?|sourcing|attribut\w*"
+    r"|reference[sd]?|provenance)",
+    re.I,
+)
+"""Any way of saying the 2.85 constant has no source.
+
+    A fixed list of four phrases stood here and the live page slipped past it:
+    docs/index.html said the figure was one "this repository assumes and never
+    cites", which contains none of "uncited", "untraceable", "without a source"
+    or "carries no citation", so the guard written to stop exactly that claim
+    passed while the claim was published. This pattern catches the negation of a
+    citation however it is worded.
+
+    "Assumed" on its own is deliberately not matched. The paper correctly says
+    the pipeline "compared these against an assumed Vina scoring error of 2.85
+    kcal/mol", which describes how the constant was used as a threshold and
+    makes no claim about its provenance. Banning that word would fail an
+    accurate sentence.
+
+    A pattern is still not a proof. A paraphrase that avoids these words, say
+    "a figure this repository takes on faith", would pass, and the mutation
+    checks on this guard record that gap rather than hide it.
+"""
+
+
 def test_nothing_still_calls_the_scoring_error_uncited():
     """That claim was withdrawn, so it must not survive anywhere else.
 
@@ -394,9 +422,9 @@ def test_nothing_still_calls_the_scoring_error_uncited():
     """
     paths = ["README.md", "docs/index.html", "paper/negative_result_GTF-SI.md",
              "scripts/run_exhaustive_disproof.py", "dashboard.py", "falsification_engine.py"]
-    withdrawal = ("and it is not", "I withdraw", "was recorded here as uncited", "Trott and Olson", "Trott & Olson")
+    withdrawal = ("and it is not", "I withdraw", "was recorded here as uncited",
+                  "once recorded as uncited", "Trott and Olson", "Trott & Olson")
     offenders = []
-    banned_phrases = ("uncited", "untraceable", "without a source", "carries no citation")
     for rel in paths:
         f = REPO_ROOT / rel
         if not f.exists():
@@ -406,7 +434,7 @@ def test_nothing_still_calls_the_scoring_error_uncited():
             if "2.85" not in line:
                 continue
             window = " ".join(lines[max(0, n - 1):min(len(lines), n + 6)])
-            if any(bp in window for bp in banned_phrases) and not any(
+            if DENIES_A_SOURCE.search(window) and not any(
                     w in window for w in withdrawal):
                 offenders.append(f"{rel}:{n}")
     assert not offenders, (
