@@ -96,3 +96,30 @@ def test_section_7_no_longer_duplicates_the_discussion_and_limitations_headings(
         "sections 4 and 5 are Discussion and Limitations. Section 7 is the retarget "
         "check and its heading should not claim their subjects as well"
     )
+
+
+def test_section_7_does_not_blame_an_unrun_tier_for_the_missing_primary_test():
+    """The reason null B has no runs is a truncated tier, not an untouched one.
+
+    An earlier draft of this section said null B "is docked in a tier that has not
+    been run". It is docked in tier 2, which was run: build_jobs in
+    retarget_gtfb/run_docking.py queues all 39 null A runs before the first null B
+    run, and the committed results stop at the 31st null A member. The distinction
+    decides what the author does next. An unrun tier reads as another campaign to
+    schedule; a truncated one reads as a resumable run that already contains the
+    registered test, which is what the protocol's resume path is for.
+    """
+    body = _section_7().lower()
+    assert "a tier that has not been run" not in body, (
+        "null B sits in tier 2, which was run and stopped inside null A. Saying its "
+        "tier was never run sends the reader after a campaign that is already half "
+        "finished"
+    )
+    assert "tier 2" in body, (
+        "name the tier that holds null B, so the reader can see it is the one with "
+        "the 31 committed runs in it"
+    )
+    assert "both null arms" in body or "the same tier as null a" in body, (
+        "tier 2 holds null A and null B together. A reader who takes it for the null "
+        "A arm alone concludes the primary test needs a tier of its own"
+    )
