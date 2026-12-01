@@ -714,9 +714,18 @@ def test_the_classifier_reproduction_counts_are_derivable_from_the_ledger():
     """Section 3.10b's 212, 146, 137, 75 and 9 are derived here, not quoted.
 
     These were the last five numbers in the project with no traced source. Each
-    chain is transcribed from its own module's branch order and evaluated on the
-    ledger's own gate columns, so the test fails if either chain is edited
-    without the paper being rewritten, and fails if the ledger changes.
+    chain is transcribed from the branch order its module carried when the
+    status column was written, and evaluated on the ledger's own gate columns,
+    so the test fails if the ledger changes.
+
+    It does NOT fail if the live classifier is edited, and it once claimed to.
+    Both chains have since been unified into vault.classify_contender and
+    neither scripts/run_campaign.py nor scripts/continuous_hunter.py carries a
+    classifier any more, so the transcriptions below are a record of how the
+    column was written and not a reading of current code. The guarantee that
+    was lost with them is restored in
+    test_the_live_classifier_still_matches_the_chain_the_paper_attributes_to_it,
+    which ties classify_contender to the hunter transcription row by row.
     """
     rows = list(csv.DictReader(LEDGER.open(encoding="utf-8")))
     max_donnan = 4.0
@@ -854,3 +863,203 @@ def test_the_published_gate_criteria_are_the_criteria_the_code_enforces():
         assert not on_edge, (
             f"{len(on_edge)} rows sit exactly on the {column} boundary {boundary}, so "
             "the published <= and the enforced < now disagree: " + ", ".join(on_edge[:3]))
+
+
+def test_the_live_classifier_still_matches_the_chain_the_paper_attributes_to_it():
+    """vault.classify_contender is the continuous_hunter chain, plus one rename.
+
+    The test above derives section 3.10b's 212, 146, 137, 75 and 9 from two
+    chains transcribed inline, and its docstring used to promise that it "fails
+    if either chain is edited". That promise died when PR 4 unified both chains
+    into vault.classify_contender: neither script named in the paper carries a
+    classifier now, so editing the live one changed no assertion anywhere.
+
+    This restores the guarantee by tying the live function to the transcription.
+    On the 221 non-scrambled ledger rows, classify_contender returns exactly
+    what the hunter transcription returns, except that it emits
+    SURVIVED_ALL_GATES where the transcription emits the retired CORROBORATED.
+    If that stops being true, either the classifier was edited or the paper's
+    attribution is wrong, and both need a human.
+
+    Verified by mutation, not by reading: inverting the Stephan comparison in
+    classify_contender turns the live chain into the campaign chain and this
+    test fails on 75 rows.
+    """
+    import sys
+    sys.path.insert(0, str(REPO_ROOT))
+    from vault import classify_contender, STATUS_SURVIVED, LEGACY_SURVIVED_STATUSES
+
+    rows = list(csv.DictReader(LEDGER.open(encoding="utf-8")))
+    nonscram = [r for r in rows if not r["contender_id"].startswith("scrambled")]
+    assert len(nonscram) == 221
+
+    def num(r, key):
+        return None if r[key] in ("", "None", "null") else float(r[key])
+
+    def hunter(r):
+        ss = num(r, "ss_bond_angstrom")
+        ok_ss = ss is not None and 1.95 <= ss <= 2.25
+        donnan = num(r, "q_ph60") is not None and num(r, "q_ph60") <= 4.0
+        prot = int(float(r["protease_sites"])) == 0
+        steph = num(r, "delta_q_stephan") is not None and num(r, "delta_q_stephan") >= 1.0
+        aff = num(r, "vina_3aic_kcal") is not None and num(r, "vina_3aic_kcal") < -7.5
+        sel = num(r, "selectivity_ddg") is not None and num(r, "selectivity_ddg") <= -0.80
+        if not ok_ss:
+            return "FALSIFIED_BROKEN_DISULFIDE"
+        if donnan and prot and steph and aff and sel:
+            return "CORROBORATED"
+        if not donnan or not prot or not steph:
+            return "FALSIFIED_ORAL_BARRIER"
+        if not sel:
+            return "FALSIFIED_AMYLASE_CROSSREACTIVITY"
+        return "SUBTHRESHOLD_AFFINITY"
+
+    def normalise(status):
+        return STATUS_SURVIVED if status in LEGACY_SURVIVED_STATUSES else status
+
+    mismatches = []
+    for r in nonscram:
+        live, _ = classify_contender(
+            num(r, "vina_3aic_kcal"), num(r, "selectivity_ddg"),
+            num(r, "ss_bond_angstrom"), num(r, "q_ph60"),
+            num(r, "delta_q_stephan"), num(r, "protease_sites"))
+        if normalise(live) != normalise(hunter(r)):
+            mismatches.append((r["contender_id"], hunter(r), live))
+
+    assert not mismatches, (
+        "vault.classify_contender no longer agrees with the continuous_hunter chain "
+        "that section 3.10b attributes the ledger's 146 agreements to. Either the "
+        "classifier was edited, in which case the paper's attribution needs rewriting, "
+        f"or the attribution was wrong. {len(mismatches)} rows differ, first five: "
+        f"{mismatches[:5]}")
+
+
+def test_the_live_classifier_renames_rather_than_rescues_the_eighteen_survivors():
+    """The 18 CORROBORATED rows are the only place the live chain renames.
+
+    classify_contender disagrees with the stored column on 93 of the 221 rows.
+    75 are the Stephan rows section 3.10b already accounts for and 18 are these,
+    where the column reads CORROBORATED and the function emits the retired
+    label's replacement for the same terminal verdict. Nothing else disagrees,
+    which is what makes the 93 a restatement of the 75 and not a new finding.
+    """
+    import sys
+    sys.path.insert(0, str(REPO_ROOT))
+    from vault import classify_contender, STATUS_SURVIVED
+
+    rows = list(csv.DictReader(LEDGER.open(encoding="utf-8")))
+    nonscram = [r for r in rows if not r["contender_id"].startswith("scrambled")]
+
+    def num(r, key):
+        return None if r[key] in ("", "None", "null") else float(r[key])
+
+    renames, verdict_changes = [], []
+    for r in nonscram:
+        live, _ = classify_contender(
+            num(r, "vina_3aic_kcal"), num(r, "selectivity_ddg"),
+            num(r, "ss_bond_angstrom"), num(r, "q_ph60"),
+            num(r, "delta_q_stephan"), num(r, "protease_sites"))
+        stored = r["falsification_status"]
+        if live == stored:
+            continue
+        if stored == "CORROBORATED" and live == STATUS_SURVIVED:
+            renames.append(r["contender_id"])
+        else:
+            verdict_changes.append((r["contender_id"], stored, live))
+
+    assert len(renames) == 18, (
+        f"the ledger carries 18 CORROBORATED rows and the live classifier should emit "
+        f"{STATUS_SURVIVED} for every one of them; got {len(renames)}")
+    assert len(verdict_changes) == 75, (
+        "section 3.10b accounts for 75 verdict disagreements, all on rows failing the "
+        f"Stephan gate; got {len(verdict_changes)}")
+    not_stephan = [
+        v for v in verdict_changes
+        if (lambda r: num(r, "delta_q_stephan") is not None
+            and num(r, "delta_q_stephan") >= 1.0)(
+                next(r for r in nonscram if r["contender_id"] == v[0]))]
+    assert not not_stephan, (
+        "every verdict disagreement should sit on a row that fails the Stephan gate, "
+        f"which is the one rule the two chains differed on; these do not: {not_stephan}")
+
+
+def test_the_paper_discloses_that_the_two_chains_it_names_were_unified_away():
+    """The attribution in 3.10b obliges a disclosure in the same paragraph.
+
+    The tests above tie classify_contender to the hunter transcription, so they
+    fail when the code drifts. None of them reads the paper, so deleting the
+    paragraph's disclosure of the unification leaves them green: checked by
+    removing all 490 characters of it and watching all three still pass. This
+    test supplies the missing direction.
+
+    It is scoped to the one paragraph and ties each claim to the sentence that
+    carries it, because a token present somewhere in a file this size is not a
+    disclosure. The two live counts are recomputed from classify_contender
+    rather than matched as strings, so repairing the rename fails this test and
+    names the sentence to rewrite instead of quietly invalidating it.
+    """
+    import re
+    import sys
+
+    sys.path.insert(0, str(REPO_ROOT))
+    from vault import classify_contender, STATUS_SURVIVED, LEGACY_SURVIVED_STATUSES
+
+    paper = (REPO_ROOT / "paper" / "negative_result_GTF-SI.md").read_text(encoding="utf-8")
+    anchor = "the column was not produced by one classifier"
+    paras = [p for p in paper.split("\n") if anchor in p]
+    assert len(paras) == 1, (
+        f"expected one paragraph containing {anchor!r}; found {len(paras)}, so this "
+        "test can no longer tell which paragraph carries the attribution")
+    para = paras[0]
+    sentences = re.split(r"(?<=[.;:])\s+", para)
+
+    # The obligation exists only because the paragraph attributes a count to a
+    # named script. If that attribution ever goes, so does the need to disclose.
+    if "scripts/run_campaign.py" not in para:
+        return
+
+    gone = [s for s in sentences if "classify_contender" in s
+            and any(k in s for k in ("no longer exist", "any more", "unified"))]
+    assert gone, (
+        "section 3.10b attributes a reproduction count to scripts/run_campaign.py, "
+        "but no sentence in that paragraph says the chain was unified into "
+        "classify_contender and no longer exists there; a reader who clones the "
+        "repository cannot reproduce the 212 from the file the paragraph names")
+
+    rows = list(csv.DictReader(LEDGER.open(encoding="utf-8")))
+    nonscram = [r for r in rows if not r["contender_id"].startswith("scrambled")]
+    live = {}
+    for r in nonscram:
+        status, _ = classify_contender(
+            r["vina_3aic_kcal"], r["selectivity_ddg"], r["ss_bond_angstrom"],
+            r["q_ph60"], r["delta_q_stephan"], r["protease_sites"])
+        live[r["contender_id"]] = (r["falsification_status"], status)
+    disagree = sum(1 for stored, got in live.values() if stored != got)
+    renames = sum(1 for stored, got in live.values()
+                  if stored != got and stored in LEGACY_SURVIVED_STATUSES
+                  and got == STATUS_SURVIVED)
+
+    # Each count is read out of the clause that attributes it, not merely found
+    # somewhere in the sentence: this sentence already carries 93, 75 and 221, so
+    # presence proves nothing. Renaming STATUS_SURVIVED back to CORROBORATED
+    # passed an earlier version of this test for exactly that reason.
+    m_dis = re.search(r"disagrees[^.]{0,80}?\bon (\d+) of the (\d+)", para)
+    m_ren = re.search(r"further (\d+)", para)
+    assert m_dis and m_ren, (
+        "the paragraph no longer states the live disagreement count in a form this "
+        f"test can read; classify_contender disagrees on {disagree} of "
+        f"{len(nonscram)} rows, {renames} of them renames, and the sentence must "
+        "say so")
+    assert (int(m_dis.group(1)), int(m_dis.group(2))) == (disagree, len(nonscram)), (
+        f"the paragraph says classify_contender disagrees with the stored column on "
+        f"{m_dis.group(1)} of the {m_dis.group(2)} non-scrambled rows; it now "
+        f"disagrees on {disagree} of {len(nonscram)}")
+    assert int(m_ren.group(1)) == renames, (
+        f"the paragraph says a further {m_ren.group(1)} rows differ only by the "
+        f"retired label; {renames} now do, so the rename has been repaired or "
+        "changed and the sentence no longer describes the code")
+    claim = [s for s in sentences if "rename" in s]
+    assert any("CORROBORATED" in s and STATUS_SURVIVED in s for s in claim), (
+        "the sentence calling the difference a rename does not name both status "
+        "strings, so a reader cannot tell which label was retired and which "
+        "replaced it")
