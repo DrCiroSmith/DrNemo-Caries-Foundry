@@ -572,8 +572,13 @@ def test_the_protocol_carries_a_dated_amendment_log():
     # One line per amendment. Two rows once shared a line, because the second was
     # appended to the end of the first, and the merged row did not render as a row at
     # all: the 842e1cc entry was invisible in the table while being present in the file.
+    # Count entry openings, not hashes: an amendment's own prose may legitimately cite
+    # another commit, and the first version of this guard failed on exactly that. What
+    # must not happen is a second entry opening part way along a line.
+    opening = re.compile(r"\|\s*[^|]{1,24}\|\s*`[0-9a-f]{7}`\s*\|")
     for row in [l for l in text.splitlines() if l.startswith("| ")]:
-        assert len(re.findall(r"`[0-9a-f]{7}`", row)) <= 1, (
+        n = len(opening.findall(row))
+        assert n <= 1, (
             f"two amendments share one table line, so one of them does not render: "
             f"{row[:90]}")
 
