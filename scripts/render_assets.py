@@ -84,10 +84,10 @@ def create_nature_biotech_hero():
     draw = ImageDraw.Draw(img)
     f40 = font(40); f28 = font(28); f20 = font(20)
     draw.text((80, 90), "DrNemo Caries Foundry", fill=TEXT, font=f40)
-    draw.text((80, 150), "Targeted GTF-SI Macrocycle Biophysics  ·  CAHWRPWHC Rank-1 Champion", fill=ACCENT, font=f28)
+    draw.text((80, 150), "Targeted GTF-SI Macrocycle Biophysics  ·  CAHWRPWHC, the lead the campaign pursued", fill=ACCENT, font=f28)
     draw.text((80, 210), "AutoDock Vina · Vinardo · OpenMM Amber14/GBn2 · Popperian Falsification", fill=MUTED, font=f20)
     cards = [("Vina ΔG", "-8.191 kcal/mol"), ("Vinardo ΔG", "-4.990 kcal/mol"),
-             ("1SMD ΔΔG", "-0.85 kcal/mol"), ("OpenMM", "-1234.68 kJ/mol")]
+             ("1SMD ΔΔG", "-0.85 kcal/mol"), ("OpenMM", "-1235.93 kJ/mol")]
     cx = 80
     for label, val in cards:
         r = [cx, 300, cx+520, 430]
@@ -97,11 +97,15 @@ def create_nature_biotech_hero():
         cx += 560
     draw.rounded_rectangle([80, 500, 900, 620], 16, fill=PANEL, outline=GREEN, width=2)
     draw.text((110, 520), "Macrocycle: CAHWRPWHC  ·  S-S 2.06 Å  ·  Arg5-Pro6 shielded", fill=TEXT, font=f28)
-    draw.text((110, 560), "0 protease sites  ·  Donnan Q +2.046  ·  Stephan ΔQ +1.62  ·  6/6 Gates Cleared", fill=GREEN, font=f20)
+    draw.text((110, 560), "0 protease sites  ·  Donnan Q +2.046  ·  Stephan ΔQ +1.62  ·  6/6 screening gates, not corroboration", fill=GREEN, font=f20)
     out = ASSETS / "nature_biotech_hero.png"
     img.save(out)
     print("OK nature_biotech_hero.png", img.size)
 
+# OpenMM figures below are data/contenders_ledger.csv, the primary results
+# record. demo_data/results/falsification_benchmark.json records -1234.68 for
+# the same lead and the same calculation; Section 3.11 of
+# paper/negative_result_GTF-SI.md reports that disagreement unresolved.
 def create_social_preview():
     W, H = 1280, 640
     img = Image.new("RGB", (W, H), DARK)
@@ -109,17 +113,17 @@ def create_social_preview():
     draw.rectangle([(40,40),(W-40,H-40)], outline="#334155", width=2)
     draw.rectangle([(90,90),(W-90,H-90)], fill=PANEL, outline="#1E293B", width=1)
     f26 = font(26); f18 = font(18); f15 = font(15)
-    draw.text((130, 140), "AUTONOMOUS COMPUTATIONAL BIOLOGY", fill=ACCENT, font=f18)
+    draw.text((130, 140), "AUTOMATED COMPUTATIONAL BIOLOGY", fill=ACCENT, font=f18)
     draw.text((130, 190), "DrNemo Caries Foundry", fill=TEXT, font=f26)
     draw.text((130, 250), "AutoDock Vina · Vinardo · OpenMM Amber14 · Popperian Falsification", fill=MUTED, font=f15)
-    stats = [("Vina", "-8.191"), ("Vinardo", "-4.990"), ("ΔΔG", "-0.85"), ("OpenMM", "-1234.68")]
+    stats = [("Vina", "-8.191"), ("Vinardo", "-4.990"), ("ΔΔG", "-0.85"), ("OpenMM", "-1235.93")]
     sx = 130
     for label, val in stats:
         draw.rounded_rectangle([sx, 340, sx+250, 430], 14, fill="#0B1120", outline=ACCENT, width=1)
         draw.text((sx+20, 360), label, fill=MUTED, font=f15)
         draw.text((sx+20, 388), val, fill=GREEN, font=font(24, True))
         sx += 280
-    draw.text((130, 500), "CAHWRPWHC · S-S 2.06 Å · 0 protease · 6/6 Gates · github.com/DrCiroSmith/DrNemo-Caries-Foundry", fill=MUTED, font=f15)
+    draw.text((130, 500), "CAHWRPWHC · S-S 2.06 Å · 0 protease · 6/6 screening gates · github.com/DrCiroSmith/DrNemo-Caries-Foundry", fill=MUTED, font=f15)
     out = ASSETS / "social_preview.png"
     img.save(out)
     print("OK social_preview.png", img.size)
