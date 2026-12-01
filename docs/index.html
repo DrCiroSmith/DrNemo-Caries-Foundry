@@ -2238,7 +2238,7 @@
             <span class="metric-cell-val blue" id="metric-amylase">ΔΔG -0.85 kcal/mol</span>
           </div>
           <div class="metric-cell">
-            <span class="metric-cell-label">Permutation Null (N=39)</span>
+            <span class="metric-cell-label">Permutation Null (N=39, parent permutations, not composition-matched to the lead)</span>
             <span class="metric-cell-val teal" id="metric-scrambled">Z = +0.32σ (p=0.600)</span>
           </div>
           <div class="metric-cell">
@@ -2358,7 +2358,7 @@
               <div class="matrix-row">
                 <div>
                   <div class="matrix-row-title">Angle 5: Charge-Matched Scrambled Null</div>
-                  <div class="matrix-row-desc">Sequence permutation null distribution (N=39) vs macrocycle geometry</div>
+                  <div class="matrix-row-desc">Sequence permutation null distribution (N=39) vs macrocycle geometry. All 39 are permutations of the parent CPHWRPWHC (86 heavy atoms); zero of the 39 controls are composition-matched to the lead CAHWRPWHC (84 heavy atoms)</div>
                 </div>
                 <div class="matrix-row-stat">
                   <span class="status-tag warn">INCONCLUSIVE (H0)</span>
@@ -2614,7 +2614,7 @@
                 <span class="sanity-badge fail">Beaten by random noise</span>
               </div>
               <p class="sanity-desc" style="margin-top: 10px;">
-                Does my designed peptide beat 39 randomly shuffled versions built from the same chemical pieces? No: 23 random shuffles scored just as well or better, including top decoy CWPHWRPHC.
+                Does my designed peptide beat 39 randomly shuffled versions? No: 23 random shuffles scored just as well or better, including top decoy CWPHWRPHC. The shuffles are not built from the same chemical pieces as the lead. All 39 are permutations of the parent peptide CPHWRPWHC (86 heavy atoms), and the sequence the screen nominated as its lead is CAHWRPWHC (84 heavy atoms), a proline-to-alanine substitution, so zero of the 39 controls are composition-matched to the lead. A comparison of that kind cannot separate sequence order from composition, which is the only thing a scrambled null exists to do, so it supports no conclusion about the lead in either direction.
               </p>
             </div>
             <div class="sanity-meter-group">
