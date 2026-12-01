@@ -588,3 +588,96 @@ def test_the_receptor_files_carry_no_resolution_record():
         "the paper no longer records that the receptor carries no resolution "
         "line, which is the reason the preprint's figure could not be checked "
         "locally")
+
+
+# The banner's premise disclosure. The two hurdles in Section 1 are the stated
+# reason this project builds macrocycles at all, and one of them carried no
+# citation while the other cited a paper whose abstract does not support it.
+# The numbers below are recomputed from the ledger on every run rather than
+# compared against a figure typed into this file, so if the ledger changes the
+# test fails on the banner's text instead of agreeing with it.
+LEDGER = REPO / "data" / "contenders_ledger.csv"
+HOST_SELECTIVITY_GATE = -0.80
+
+
+def _ledger_rows():
+    import csv
+    with LEDGER.open() as fh:
+        return list(csv.DictReader(fh))
+
+
+def _flat(text):
+    """The .tex is hard wrapped, so a sentence spans lines. Compare on one line."""
+    return re.sub(r"\s+", " ", text)
+
+
+def test_the_banner_premise_numbers_are_the_ledger_s_own():
+    rows = _ledger_rows()
+    tex = _flat(PREPRINT_TEX.read_text())
+
+    total = len(rows)
+    failing = sum(1 for r in rows
+                  if float(r["selectivity_ddg"]) > HOST_SELECTIVITY_GATE)
+    labelled = sum(1 for r in rows
+                   if r["falsification_status"] == "FALSIFIED_AMYLASE_CROSSREACTIVITY")
+
+    assert f"{failing} of the {total}" in tex, (
+        f"the banner no longer states {failing} of the {total} entries failing the "
+        f"{HOST_SELECTIVITY_GATE} kcal/mol host gate, which is what the ledger gives")
+    assert f"only {labelled} rows carry the status" in tex, (
+        f"the banner no longer states that {labelled} rows carry the amylase status, "
+        "which is the number the status column gives")
+    assert f"{total} entries" in tex, (
+        f"the banner no longer states the ledger's row count of {total}")
+
+
+def test_the_banner_topology_claim_is_the_ledger_s_own():
+    """No linear peptide was docked against 1SMD, which is why the premise is untested.
+
+    Two independent routes, both from the file: the sequence column and the
+    recorded disulfide length. If either stops holding, the banner's sentence is
+    wrong and has to change rather than stand.
+    """
+    rows = _ledger_rows()
+    tex = _flat(PREPRINT_TEX.read_text())
+
+    cyclic = [r for r in rows
+              if r["sequence"].startswith("C") and r["sequence"].endswith("C")]
+    bonds = [float(r["ss_bond_angstrom"]) for r in rows
+             if r["ss_bond_angstrom"].strip()]
+
+    assert len(cyclic) == len(rows), (
+        f"{len(rows) - len(cyclic)} ledger sequences no longer begin and end in "
+        "cysteine, so the banner may not say every entry is a closed macrocycle")
+    assert len(bonds) == len(rows), (
+        "ss_bond_angstrom is no longer populated for every row, so the banner's "
+        "second route to the same claim no longer holds")
+    assert f"{min(bonds):.2f} and {max(bonds):.2f}" in tex, (
+        f"the ledger's disulfide lengths now run {min(bonds):.2f} to {max(bonds):.2f} "
+        "and the banner states a different range")
+
+
+def test_the_banner_withdrawal_matches_the_citation_still_in_the_body():
+    """The banner withdraws a citation. The body has to still carry it.
+
+    Pinned in both directions: if the hurdle's citation is removed from the body,
+    the banner's withdrawal is stale and should become a plain statement that the
+    claim is uncited, and this test says so rather than passing quietly.
+    """
+    tex = _flat(PREPRINT_TEX.read_text())
+    body = tex.split("\\end{center}", 1)[1]
+    banner = tex.split("\\end{center}", 1)[0]
+
+    cited = "\\cite{Ramasubbu1996}" in body
+    named = "Ramasubbu et al. 1996" in banner
+    assert cited == named, (
+        "the body cites Ramasubbu1996 at the cross-reactivity hurdle and the banner "
+        "withdraws it, or neither does. Right now body=%s banner=%s" % (cited, named))
+    assert "Donnan boundary entrapment, carries no citation" in tex, (
+        "the banner no longer records that the first hurdle carries no citation")
+    assert tex.count("Only the abstract") >= 1 and "abstract of that paper was read" in tex, (
+        "the banner no longer limits both findings to the abstracts that were read")
+    for doi in ("10.1107/S0907444995014119", "10.1021/bi011821z"):
+        assert doi in tex, f"the banner no longer carries the DOI {doi}"
+    assert "PubMed" in banner, (
+        "the banner no longer credits PubMed for the two records it rests on")

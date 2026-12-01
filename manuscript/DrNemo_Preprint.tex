@@ -42,7 +42,46 @@ hotspot gate, the lead is not on the non-dominated front of its own leaderboard,
 and the acid-switch figure rests on a result file whose origin is not
 established. It is retained unaltered as a record of the earlier claims. The
 current statement of the result is
-\texttt{paper/negative\_result\_GTF-SI.md}.}}
+\texttt{paper/negative\_result\_GTF-SI.md}.
+
+\medskip
+
+\textbf{The design premise is uncited.} The two hurdles given in Section 1 as the reason
+for building macrocycles are not supported as written, and the same reasoning is asserted
+without citation in the Background sentence of the abstract. The first hurdle, Donnan
+boundary entrapment, carries no citation anywhere in this document. The second, that
+unconstrained linear peptides cross-react with human salivary $\alpha$-amylase, cites
+Ramasubbu et al. 1996, and the abstract of that paper does not support it: the abstract
+reports the 1.6\,\AA{} structure of human salivary $\alpha$-amylase, describes its calcium
+site (Asn100, Arg158, Asp167, His201) and its chloride site (Arg195, Asn298, Arg337) in a
+496-residue chain, and discusses the binding of bacterial adhesins to the enzyme. It does
+not report linear peptides cross-reacting with amylase, which is the claim made here, so
+that claim is withdrawn as uncited. The withdrawal is of the linear peptide
+cross-reactivity claim only, and not of that paper's own binding observations. Only the
+abstract was read, so nothing is stated here about the body of that paper. Where this work
+names the amylase catalytic residues Asp197, Glu233 and Asp300, that numbering is reported
+by Rydberg et al. 2002, whose abstract identifies D197 as the catalytic nucleophile and
+E233 as the general acid catalyst and suggests that D300 plays a role in the enzyme's
+interaction with the nucleophilic water during hydrolysis; no wider role is claimed for
+D300 here. That study is of human pancreatic $\alpha$-amylase and not of the salivary
+enzyme, and the numbering is carried here with that limitation on its face. Only the
+abstract of that paper was read as well. Both records were retrieved from PubMed:
+\href{https://doi.org/10.1107/S0907444995014119}{10.1107/S0907444995014119} (PMID
+15299664) and \href{https://doi.org/10.1021/bi011821z}{10.1021/bi011821z} (PMID 11914097).
+
+\medskip
+
+\textbf{The design premise is also untested in the committed data.} Every one of the 260
+entries in \texttt{data/contenders\_ledger.csv} is a disulfide-closed macrocycle: all 260
+sequences begin and end in cysteine, and the \texttt{ss\_bond\_angstrom} column is
+populated in all 260 rows with values between 2.05 and 2.07\,\AA. No linear peptide was
+docked against \texttt{1SMD} anywhere in that file, so the comparison the second hurdle
+asserts is never made. Cyclisation did not deliver host selectivity either: 149 of the 260
+entries fail this project's own gate of $\Delta\Delta G \le -0.80$ kcal/mol, the parent
+CPHWRPWHC among them at $-0.16$, while only 70 rows carry the status
+\texttt{FALSIFIED\_AMYLASE\_CROSSREACTIVITY}, because \texttt{falsification\_status}
+records the first gate a row failed and not every gate. The lead clears that same gate by
+0.048 kcal/mol, which \texttt{README.md} already states is inside the scoring noise.}}
 \end{center}
 
 \vspace{1em}
