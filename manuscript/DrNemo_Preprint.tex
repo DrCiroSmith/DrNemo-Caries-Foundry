@@ -42,7 +42,76 @@ hotspot gate, the lead is not on the non-dominated front of its own leaderboard,
 and the acid-switch figure rests on a result file whose origin is not
 established. It is retained unaltered as a record of the earlier claims. The
 current statement of the result is
-\texttt{paper/negative\_result\_GTF-SI.md}.}}
+\texttt{paper/negative\_result\_GTF-SI.md}.
+
+\medskip
+
+\textbf{The design premise is uncited.} The two hurdles given in Section 1 as the reason
+for building macrocycles are not supported as written, and the same reasoning is asserted
+without citation in the Background sentence of the abstract. The first hurdle, Donnan
+boundary entrapment, carries no citation anywhere in this document. The second, that
+unconstrained linear peptides cross-react with human salivary $\alpha$-amylase, cites
+Ramasubbu et al. 1996, and the abstract of that paper does not support it: the abstract
+reports the 1.6\,\AA{} structure of human salivary $\alpha$-amylase, describes its calcium
+site (Asn100, Arg158, Asp167, His201) and its chloride site (Arg195, Asn298, Arg337) in a
+496-residue chain, and discusses the binding of bacterial adhesins to the enzyme. It does
+not report linear peptides cross-reacting with amylase, which is the claim made here, so
+that claim is withdrawn as uncited. The withdrawal is of the linear peptide
+cross-reactivity claim only, and not of that paper's own binding observations. Only the
+abstract was read, so nothing is stated here about the body of that paper. Where this work
+names the amylase catalytic residues Asp197, Glu233 and Asp300, that numbering is reported
+by Rydberg et al. 2002, whose abstract identifies D197 as the catalytic nucleophile and
+E233 as the general acid catalyst and suggests that D300 plays a role in the enzyme's
+interaction with the nucleophilic water during hydrolysis; no wider role is claimed for
+D300 here. That study is of human pancreatic $\alpha$-amylase and not of the salivary
+enzyme, and the numbering is carried here with that limitation on its face. Only the
+abstract of that paper was read as well. Both records were retrieved from PubMed:
+\href{https://doi.org/10.1107/S0907444995014119}{10.1107/S0907444995014119} (PMID
+15299664) and \href{https://doi.org/10.1021/bi011821z}{10.1021/bi011821z} (PMID 11914097).
+
+\medskip
+
+\textbf{The design premise is also untested in the committed data.} Every one of the 260
+entries in \texttt{data/contenders\_ledger.csv} is a disulfide-closed macrocycle: all 260
+sequences begin and end in cysteine, and the \texttt{ss\_bond\_angstrom} column is
+populated in all 260 rows with values between 2.05 and 2.07\,\AA. No linear peptide was
+docked against \texttt{1SMD} anywhere in that file, so the comparison the second hurdle
+asserts is never made. Cyclisation did not deliver host selectivity either: 149 of the 260
+entries fail this project's own gate of $\Delta\Delta G \le -0.80$ kcal/mol, the parent
+CPHWRPWHC among them at $-0.16$, while only 70 rows carry the status
+\texttt{FALSIFIED\_AMYLASE\_CROSSREACTIVITY}, because \texttt{falsification\_status}
+records the first gate a row failed and not every gate. The lead clears that same gate by
+0.048 kcal/mol, which \texttt{README.md} already states is inside the scoring noise.
+
+\medskip
+
+\textbf{The disproof matrix in Table~\ref{tab:disproof} labels five angles a pass and the
+recomputed battery records none.} Six of the twelve classifications in that table disagree
+with the labels \texttt{README.md} publishes for the same angles after recomputation.
+Angle~1 is \texttt{INCONCLUSIVE\_WITHIN\_NOISE} here and \texttt{CALIBRATION\_FAILED}
+there; Angle~2 is \texttt{PASSED\_IN\_SILICO} here and
+\texttt{SCORE\_REPRODUCIBLE\_POSE\_NOT} there; Angle~6 is \texttt{PASSED\_IN\_SILICO} here
+and \texttt{NO\_HOTSPOT\_IDENTIFIED} there; Angle~9 is \texttt{PASSED\_IN\_SILICO} here and
+\texttt{INCONCLUSIVE\_WITHIN\_NOISE} there; Angle~11 is \texttt{PASSED\_IN\_SILICO} here and
+\texttt{NOT\_COMPUTED} there; and Angle~12 is \texttt{PASSED\_IN\_SILICO} here and
+\texttt{COMPOSITION\_ARITHMETIC\_ONLY} there. The other six agree. Three of the five passes
+should be read with their specifics on the page. Angle~11's cell states a relaxation drift
+RMSD of $0.92\,\text{\AA}$, and the committed report
+\texttt{data/exhaustive\_disproof\_report.json} carries no drift figure for that angle at
+all: its entry reads \texttt{NOT\_COMPUTED} with provenance \texttt{not\_computed} and
+records that rdkit, openmm and pdbfixer are not installed, so no relaxation was run, which
+makes both the figure and the pass claims about a computation that did not take place.
+Angle~12's pass, by \texttt{README.md}'s own account of the code, was written as the
+literal string \texttt{PASSED\_IN\_SILICO} while the two gate booleans were computed and
+discarded, so it would have read as a pass had both criteria failed. Angle~2's figures of
+$N=5$ and $-8.10 \pm 0.37$ kcal/mol include a fifth run whose docked pose is byte-identical
+to the campaign pose across all nine output modes, so it is not an independent replicate;
+over the four independent runs the score is $-8.08 \pm 0.41$ kcal/mol as a population SD
+while the mean pairwise pose RMSD is $9.11\,\text{\AA}$. One narrower point: Angle~1's cell
+measures the $4.51\,\text{\AA}$ redocking against a ``$2.0$ to $4.0\,\text{\AA}$ standard''
+where the convention stated elsewhere in this repository, and in the source this project
+cites for it, is $2.0\,\text{\AA}$. That result fails either figure, so the widening does
+not change the outcome of the angle.}}
 \end{center}
 
 \vspace{1em}

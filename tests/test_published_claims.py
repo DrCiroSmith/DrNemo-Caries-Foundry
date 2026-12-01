@@ -588,3 +588,204 @@ def test_the_receptor_files_carry_no_resolution_record():
         "the paper no longer records that the receptor carries no resolution "
         "line, which is the reason the preprint's figure could not be checked "
         "locally")
+
+
+# The banner's premise disclosure. The two hurdles in Section 1 are the stated
+# reason this project builds macrocycles at all, and one of them carried no
+# citation while the other cited a paper whose abstract does not support it.
+# The numbers below are recomputed from the ledger on every run rather than
+# compared against a figure typed into this file, so if the ledger changes the
+# test fails on the banner's text instead of agreeing with it.
+LEDGER = REPO / "data" / "contenders_ledger.csv"
+HOST_SELECTIVITY_GATE = -0.80
+
+
+def _ledger_rows():
+    import csv
+    with LEDGER.open() as fh:
+        return list(csv.DictReader(fh))
+
+
+def _flat(text):
+    """The .tex is hard wrapped, so a sentence spans lines. Compare on one line."""
+    return re.sub(r"\s+", " ", text)
+
+
+def test_the_banner_premise_numbers_are_the_ledger_s_own():
+    rows = _ledger_rows()
+    tex = _flat(PREPRINT_TEX.read_text())
+
+    total = len(rows)
+    failing = sum(1 for r in rows
+                  if float(r["selectivity_ddg"]) > HOST_SELECTIVITY_GATE)
+    labelled = sum(1 for r in rows
+                   if r["falsification_status"] == "FALSIFIED_AMYLASE_CROSSREACTIVITY")
+
+    assert f"{failing} of the {total}" in tex, (
+        f"the banner no longer states {failing} of the {total} entries failing the "
+        f"{HOST_SELECTIVITY_GATE} kcal/mol host gate, which is what the ledger gives")
+    assert f"only {labelled} rows carry the status" in tex, (
+        f"the banner no longer states that {labelled} rows carry the amylase status, "
+        "which is the number the status column gives")
+    assert f"{total} entries" in tex, (
+        f"the banner no longer states the ledger's row count of {total}")
+
+
+def test_the_banner_topology_claim_is_the_ledger_s_own():
+    """No linear peptide was docked against 1SMD, which is why the premise is untested.
+
+    Two independent routes, both from the file: the sequence column and the
+    recorded disulfide length. If either stops holding, the banner's sentence is
+    wrong and has to change rather than stand.
+    """
+    rows = _ledger_rows()
+    tex = _flat(PREPRINT_TEX.read_text())
+
+    cyclic = [r for r in rows
+              if r["sequence"].startswith("C") and r["sequence"].endswith("C")]
+    bonds = [float(r["ss_bond_angstrom"]) for r in rows
+             if r["ss_bond_angstrom"].strip()]
+
+    assert len(cyclic) == len(rows), (
+        f"{len(rows) - len(cyclic)} ledger sequences no longer begin and end in "
+        "cysteine, so the banner may not say every entry is a closed macrocycle")
+    assert len(bonds) == len(rows), (
+        "ss_bond_angstrom is no longer populated for every row, so the banner's "
+        "second route to the same claim no longer holds")
+    assert f"{min(bonds):.2f} and {max(bonds):.2f}" in tex, (
+        f"the ledger's disulfide lengths now run {min(bonds):.2f} to {max(bonds):.2f} "
+        "and the banner states a different range")
+
+
+def test_the_banner_withdrawal_matches_the_citation_still_in_the_body():
+    """The banner withdraws a citation. The body has to still carry it.
+
+    Pinned in both directions: if the hurdle's citation is removed from the body,
+    the banner's withdrawal is stale and should become a plain statement that the
+    claim is uncited, and this test says so rather than passing quietly.
+    """
+    tex = _flat(PREPRINT_TEX.read_text())
+    body = tex.split("\\end{center}", 1)[1]
+    banner = tex.split("\\end{center}", 1)[0]
+
+    cited = "\\cite{Ramasubbu1996}" in body
+    named = "Ramasubbu et al. 1996" in banner
+    assert cited == named, (
+        "the body cites Ramasubbu1996 at the cross-reactivity hurdle and the banner "
+        "withdraws it, or neither does. Right now body=%s banner=%s" % (cited, named))
+    assert "Donnan boundary entrapment, carries no citation" in tex, (
+        "the banner no longer records that the first hurdle carries no citation")
+    assert tex.count("Only the abstract") >= 1 and "abstract of that paper was read" in tex, (
+        "the banner no longer limits both findings to the abstracts that were read")
+    for doi in ("10.1107/S0907444995014119", "10.1021/bi011821z"):
+        assert doi in tex, f"the banner no longer carries the DOI {doi}"
+    assert "PubMed" in banner, (
+        "the banner no longer credits PubMed for the two records it rests on")
+
+
+def _preprint_banner():
+    """The superseded warning box, located structurally and not by its wording.
+
+    The box is the one \\fbox in the document, and it ends with the \\end{center}
+    that follows it. Returned whitespace-flattened so a reflowed paragraph reads
+    the same to a test as an unreflowed one.
+    """
+    text = PREPRINT_TEX.read_text(encoding="utf-8")
+    start = text.index(r"\fbox{")
+    end = text.index(r"\end{center}", start)
+    return _flat(text[start:end])
+
+
+def _preprint_table_labels():
+    """The classification in the last column of each angle row of the matrix."""
+    import re as _re
+    found = {}
+    for line in PREPRINT_TEX.read_text(encoding="utf-8").splitlines():
+        m = _re.match(r"\s*(\d{1,2})\s*&", line)
+        if not m or not line.rstrip().endswith(r"\\"):
+            continue
+        tail = _re.findall(r"\\texttt\{([A-Z\\_]+)\}\s*\\\\\s*$", line)
+        if tail:
+            found[int(m.group(1))] = tail[0].replace("\\", "")
+    return found
+
+
+def _readme_table_labels():
+    """The same column of the README's recomputed table."""
+    import re as _re
+    row = _re.compile(r"^\|\s*\*\*(\d+)\*\*\s*\|.*\|\s*`([A-Z_]+)`\s*\|?\s*(?:here)?\s*\|?\s*$")
+    found = {}
+    for line in (REPO / "README.md").read_text(encoding="utf-8").splitlines():
+        m = row.match(line.strip())
+        if m:
+            found[int(m.group(1))] = m.group(2)
+    return found
+
+
+def test_the_banner_names_every_angle_the_two_tables_disagree_on():
+    """This document is retained unaltered, so the warning box carries the audit.
+
+    Its matrix labels five angles a pass and the recomputed battery in the README
+    records none. Because the body is deliberately frozen as a record of the
+    earlier claims, the only honest place for that is the box at the front, and a
+    reader who takes the table at face value has to be told which rows the
+    recomputation overturned.
+
+    This asserts the property and not the prose: every angle whose two labels
+    differ has to be named in the box. Reword the paragraph freely, add an angle
+    to either table, or change a label on either side, and the test follows. It
+    does not check that the box states the labels themselves, because the two
+    tables already hold those and a second copy in the box would be a third
+    surface to drift.
+    """
+    preprint = _preprint_table_labels()
+    readme = _readme_table_labels()
+    assert sorted(preprint) == list(range(1, 13)), (
+        f"parsed angles {sorted(preprint)} from the matrix. If the table was "
+        "reformatted, fix the pattern rather than deleting this test.")
+    assert sorted(readme) == list(range(1, 13)), (
+        f"parsed angles {sorted(readme)} from the README table.")
+
+    differ = sorted(n for n in preprint if preprint[n] != readme[n])
+    assert differ, (
+        "the two tables now agree on all twelve angles. If that is real, this "
+        "test and the paragraph it guards should go together.")
+
+    banner = _preprint_banner()
+    missing = [n for n in differ
+               if not re.search(rf"Angle~{n}\b", banner)]
+    assert not missing, (
+        f"the matrix and the README disagree on angles {differ}, and the "
+        f"superseded box does not name {missing}. A reader of the table is not "
+        "told those rows were overturned.")
+
+
+def test_the_banner_names_angle_eleven_while_the_matrix_quotes_a_drift_figure():
+    """A pass and a figure for a computation the committed report says never ran.
+
+    The matrix cell for Angle 11 states a relaxation drift RMSD. The committed
+    report carries no drift figure for that angle and records the missing
+    dependencies as the reason. Keyed off the artefact, so installing openmm and
+    rerunning retires this test by making its premise false.
+    """
+    import json
+    report = json.loads((REPO / "data" / "exhaustive_disproof_report.json")
+                        .read_text(encoding="utf-8"))
+    angle11 = [a for a in report["angles"] if a.get("angle") == 11]
+    assert angle11, "angle 11 is no longer in the committed report"
+    if angle11[0].get("heavy_atom_drift_rmsd_angstrom") is not None:
+        return
+
+    row = next((l for l in PREPRINT_TEX.read_text(encoding="utf-8").splitlines()
+                if re.match(r"\s*11\s*&", l) and l.rstrip().endswith(r"\\")), None)
+    assert row is not None, "angle 11's row is no longer in the matrix"
+    if not re.search(r"\d\.\d+\s*\\text\{\s*\\AA", row) and "\\AA" not in row:
+        return
+
+    banner = _preprint_banner()
+    assert re.search(r"Angle~11\b", banner), (
+        "the matrix quotes a drift figure for Angle 11 and the committed report "
+        "records none, so the superseded box has to say so: " + row.strip()[:160])
+    assert "exhaustive\\_disproof\\_report.json" in banner or \
+           "exhaustive_disproof_report.json" in banner, (
+        "the box names Angle 11 but not the artefact a reader would check")
