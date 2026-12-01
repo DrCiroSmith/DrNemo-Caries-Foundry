@@ -19,6 +19,8 @@ reported only there. The protease criterion does
 discriminate: 111 of the 260 rows carry at least one trypsin site. No candidate in this
 benchmark is corroborated.
 
+Two further limits belong on the face of this document. The active-site triad this benchmark docks against in Angle 2 was stated here without a source, and the source now given for it is a study of the pancreatic enzyme rather than the salivary one; see Angle 2. And the reason this project builds disulfide-closed macrocycles rather than linear peptides, which the preprint gives as two biophysical hurdles, is not tested anywhere in this benchmark. All 260 rows of `data/contenders_ledger.csv` begin and end in cysteine and carry a populated disulfide length between 2.050 and 2.070 Angstroms, so every candidate ever scored here is cyclic and no linear peptide was docked against 1SMD. Two linear controls exist and neither closes that gap. `SPHWRPWHS`, the control in the comparison table below, is the wild type with both cysteines replaced by serine, and its amylase column reads `not recorded`; the only pose committed for it is `control_linear_SPHWRPWHS_3aic.pdbqt`. `AHWRPWH`, the control in Angle 10 of the disproof battery, is the lead's core without its cysteines and is docked against `3AIC` alone. Neither sequence appears in the ledger. So no linear peptide in this project has ever been scored against human salivary alpha-amylase, which is the comparison the cross-reactivity hurdle asserts. The premise is assumed by the design and not measured by it.
+
 ---
 
 ## 1. The Popperian Imperative: Falsifiability in Computational Drug Design
@@ -88,7 +90,7 @@ Mean = -8.34 ± 0.47 kcal/mol  No hotspot ≥ +0.70 kcal/mol     Zero Cleavage S
 ---
 
 ### Angle 2: RCSB 1SMD Human Salivary $\alpha$-Amylase Off-Target Counter-Screen
-* **Target:** Human Salivary $\alpha$-Amylase (RCSB PDB ID: `1SMD`, 1.60 Å resolution). Active-site triad: **Asp197**, **Glu233**, **Asp300** at $(x=8.778, y=49.724, z=17.278)$ on an identical $28.0\text{ \AA}$ grid.
+* **Target:** Human Salivary $\alpha$-Amylase (RCSB PDB ID: `1SMD`, 1.60 Å resolution). Active-site triad: **Asp197**, **Glu233**, **Asp300**, which this document stated with no source. The three residues are reported by Rydberg et al. 2002 ([10.1021/bi011821z](https://doi.org/10.1021/bi011821z), record retrieved from PubMed), whose abstract names D197 the nucleophile and E233 the general acid catalyst and suggests a role for D300 in the enzyme's interaction with the nucleophilic water. That study is of the **pancreatic** enzyme, not the salivary one this angle docks against, and no source in this repository reports the triad for 1SMD itself. Grid centre at $(x=8.778, y=49.724, z=17.278)$ on an identical $28.0\text{ \AA}$ grid.
 * **Clinical Rationale:** Oral therapeutics targeting carbohydrate-processing bacterial enzymes must not inhibit host salivary amylase, which is vital for dietary starch hydrolysis and oral mucosal health.
 * **Empirical Discoveries:**
   * **Initial Lead (`CPHWRPWHC`):** GTF-SI $\mathbf{-8.062\text{ kcal/mol}}$ vs Amylase $\mathbf{-7.902\text{ kcal/mol}}$ ($\Delta\Delta G = \mathbf{-0.16\text{ kcal/mol}}$). **FALSIFIED on Angle 2:** In the uncompressed $28\text{ \AA}$ box, `CPHWRPWHC` cross-reacts with human amylase and fails the $\le -0.80\text{ kcal/mol}$ selectivity threshold!
