@@ -564,7 +564,25 @@ def test_the_protocol_carries_a_dated_amendment_log():
     rows = [l for l in text.splitlines()
             if l.startswith("| ") and re.search(r"\| `[0-9a-f]{7}` \|", l)]
     assert len(rows) >= 7, f"only {len(rows)} amendments carry a commit hash"
-    assert "No result from this package existed at any of these" in text
+    assert "existed at any of the times in the table below" in text, (
+        "the log must still assert the pre-results condition for its first table")
+    assert "### Amendments made after the first results existed" in text, (
+        "once results exist, amendments made with them in hand have to be kept apart "
+        "from the ones made before any run")
+    # One line per amendment. Two rows once shared a line, because the second was
+    # appended to the end of the first, and the merged row did not render as a row at
+    # all: the 842e1cc entry was invisible in the table while being present in the file.
+    for row in [l for l in text.splitlines() if l.startswith("| ")]:
+        assert len(re.findall(r"`[0-9a-f]{7}`", row)) <= 1, (
+            f"two amendments share one table line, so one of them does not render: "
+            f"{row[:90]}")
+
+    post = [l for l in text.splitlines() if l.startswith("| 2026-")]
+    assert post, "the post-results table has no rows"
+    for row in post:
+        assert "**" in row.split("|")[-2], (
+            "every post-results amendment must state the direction it moved the numbers, "
+            f"which is the only check a reader has on the motive: {row[:80]}")
 
 
 def test_both_contrasts_are_named_and_point_opposite_ways():
@@ -1763,3 +1781,245 @@ def test_a_plan_that_uses_a_box_shorter_than_the_ligands_says_so_before_docking(
     assert "WARNING" not in wide.stdout, (
         f"tier 1 docks in the 28 A box and should draw no warning:\n{wide.stdout[-2000:]}")
 
+
+
+# --------------------------------------------------------------------------- #
+# The partial run of 2026-11-28, and the three defects it exposed in this
+# analyser. Tier 1 completed with five docking seeds per contender; Tier 2
+# stopped after 31 null A members, each with one seed. Every guard below is
+# written against the real committed output, so the headline numbers cannot
+# move without a test failing.
+# --------------------------------------------------------------------------- #
+def _report_from_the_committed_run(tmp_path):
+    """Run analyze.py on the committed out/ in a copy, and return its report.
+
+    The pose paths in results.jsonl are absolute paths on the machine that did
+    the docking, so the pose-dependent sections are expected to be unevaluated
+    here. That is the point of one of the tests below.
+    """
+    import json, shutil, subprocess, sys
+
+    results = HERE / "out" / "results.jsonl"
+    if not results.exists():
+        pytest.skip("no committed results.jsonl in this checkout")
+    root = tmp_path / "pkg"
+    shutil.copytree(HERE, root)
+    out = root / "out"
+    (out / "analysis.json").unlink(missing_ok=True)
+    proc = subprocess.run([sys.executable, "-I", str(root / "analyze.py")],
+                          capture_output=True, text=True, cwd=root, timeout=600)
+    assert proc.returncode == 0, f"analyze.py exited {proc.returncode}\n{proc.stderr[-3000:]}"
+    assert (out / "analysis.json").exists(), "the analyser wrote no report"
+    return json.loads((out / "analysis.json").read_text()), proc.stdout
+
+
+def test_the_null_test_uses_the_seeds_both_sides_actually_have(tmp_path):
+    """The seed restriction has to follow the run, not the plan.
+
+    config.json plans three seeds for the null sets. The run produced one. The
+    analyser restricted the candidates to the planned three while the null
+    members held one, so "best across the shared seeds" compared a best of
+    three against a best of one. That moved the wild type from -7.775 to
+    -8.644 kcal/mol, and 0.869 kcal/mol of apparent advantage came from the
+    extra draws rather than from the sequence. It is larger than the test's own
+    minimum detectable effect of 0.587 kcal/mol at this n, so the bias was
+    large enough to matter.
+    """
+    report, _ = _report_from_the_committed_run(tmp_path)
+    matching = report["null_test_seed_matching"]
+    assert matching["seeds_planned_for_null_sets"] == [1, 2, 3]
+    assert matching["seeds_used_on_both_sides_per_null_family"]["null_a"] == [1], (
+        "null A members carry docking seed 1 alone in this run, so seed 1 is the only "
+        "set both sides share")
+
+    wt = report["null_tests"]["wild_type_vs_null_A_composition_matched"]
+    assert wt["seeds_used_on_both_sides"] == [1]
+    for stat in ("best", "mean"):
+        got = wt[f"by_{stat}_across_shared_seeds"]
+        assert got["observed"] == pytest.approx(-7.775, abs=1e-3), (
+            f"the {stat} statistic reports {got['observed']}; -8.644 is the best of three "
+            "seeds against nulls that have one, which is the bias this restriction removes")
+        assert got["n_null"] == 31
+        assert got["null_members_at_least_as_good"] == 30
+        assert got["empirical_p_one_sided"] == pytest.approx(0.9688, abs=1e-3)
+        assert got["rejects_null_at_0.05"] is False
+
+    lead = report["null_tests"]["reference_scaffold_vs_null_A_as_originally_reported"]
+    assert lead["by_best_across_shared_seeds"]["observed"] == pytest.approx(-7.665, abs=1e-3)
+    assert lead["by_best_across_shared_seeds"]["null_members_at_least_as_good"] == 30
+
+    assert any("rather than the planned" in c for c in report["caveats"]), (
+        "the report must say that the comparison used fewer seeds than were planned")
+
+
+def test_the_planned_null_seed_set_is_never_the_comparison_set():
+    """A source guard, because the defect was one argument in one call."""
+    src = (HERE / "analyze.py").read_text()
+    assert 'scores_for("contender", seeds=NULL_SEEDS' not in src, (
+        "the candidates are being restricted to the planned seed set again; the set has "
+        "to be the one both sides realised, or a partial run hands the candidate free draws")
+    assert "def shared_seeds(" in src
+    for family in ("null_a", "null_b"):
+        assert f'shared_seeds("contender", k)' in src or f'"{family}"' in src
+
+
+def test_a_single_seed_entity_is_not_a_measured_spread_of_zero(tmp_path):
+    """31 of 35 entities held one seed, so the median spread came out 0.0.
+
+    A range of 0.0 on one run is arithmetic, not a measurement, and a reported
+    median docking-seed spread of zero would license exactly the small score
+    differences this section exists to refuse. The same report's
+    seed_sensitivity section already counted only n > 1 and disagreed with it.
+    """
+    report, _ = _report_from_the_committed_run(tmp_path)
+    floor = report["noise_floor"]
+    assert floor["entities_docked_once_and_therefore_excluded"] == 31
+    assert floor["entities_contributing_a_docking_seed_spread"] == 4
+    assert floor["median_score_range_across_docking_seeds_kcal"] == pytest.approx(1.024,
+                                                                                 abs=1e-3)
+    assert floor["median_score_range_across_docking_seeds_kcal"] > 0.5, (
+        "a median docking-seed spread at or near zero means single-seed entities are "
+        "being counted as spreads again")
+    assert report["seed_sensitivity"]["median_range"] == pytest.approx(0.869, abs=1e-3)
+    assert "population" in report["seed_sensitivity"], (
+        "the two medians differ by the calibration ligand and each has to name its own "
+        "population, or they read as two measurements of one quantity")
+    assert "median_population" in floor
+
+
+def test_a_primary_test_that_did_not_run_does_not_read_as_one_that_cleared_the_noise(
+        tmp_path):
+    """The worst of the three. With the primary test absent the advantage was
+    None, the comparison loop was skipped, the empty list of exceeded sources
+    selected the wording for an advantage that had beaten every source of
+    noise, and the report asserted it in a quotable sentence."""
+    report, _ = _report_from_the_committed_run(tmp_path)
+    floor = report["noise_floor"]
+    primary = report["null_tests"]["reference_scaffold_vs_null_B_composition_matched"]
+    assert "observed_effect_kcal" not in primary, (
+        "this fixture assumes null B has no members in the committed run")
+    assert floor["claimed_advantage_of_lead_over_null_mean_kcal"] is None
+    assert "exceeds every measured source" not in floor["reading"], (
+        "a missing measurement is being reported as a passed one")
+    assert "did not run" in floor["reading"]
+    assert "not applicable" in floor["claimed_advantage_is_smaller_than"]
+
+
+def test_an_unevaluated_redocking_gate_is_not_reported_as_an_absent_one(tmp_path):
+    """Rule 1 gates every pose-level claim, so the difference between a gate
+    that was not requested and a gate that could not be computed is the most
+    consequential distinction in the report. Reading the results on a machine
+    that does not hold the pose files is the normal case, and it used to print
+    'no calibration rows in results' over five calibration runs."""
+    report, stdout = _report_from_the_committed_run(tmp_path)
+    cal = report["redocking_calibration"]
+    if cal.get("per_seed") or any(isinstance(v, dict) and "per_seed" in v
+                                  for v in cal.values() if isinstance(v, dict)):
+        pytest.skip("the pose files are readable here, so the gate was evaluated")
+    assert cal["status"] == "could not be evaluated", (
+        f"got {cal.get('status')!r} with {cal.get('reason')!r}; five calibration runs are "
+        "recorded, so 'no calibration rows' is the wrong diagnosis")
+    assert cal["calibration_runs_recorded"] == 5
+    assert cal["pose_files_found"] == 0
+    assert "unevaluated, not passed" in cal["consequence"]
+    assert any("unevaluated" in c for c in report["caveats"])
+
+
+def test_every_redocking_rmsd_carries_the_atom_counts_it_was_computed_over():
+    """A minimum-cost assignment matches only as many atoms as the smaller set
+    holds, so an RMSD over part of a ligand is numerically indistinguishable
+    from one over all of it unless the counts travel with it."""
+    import ast
+
+    tree = ast.parse((HERE / "analyze.py").read_text())
+    found = []
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "append"):
+            continue
+        target = getattr(node.func.value, "id", "")
+        if target not in ("per_seed", "ca_cal") or not node.args:
+            continue
+        arg = node.args[0]
+        if not isinstance(arg, ast.Dict):
+            continue
+        keys = {k.value for k in arg.keys if isinstance(k, ast.Constant)}
+        found.append((target, keys))
+    assert found, "no redocking record is being appended any more"
+    for target, keys in found:
+        assert "rmsd_A" in keys
+        for required in ("atoms_matched", "atoms_in_pose", "atoms_in_crystal_ligand",
+                         "whole_molecule_matched"):
+            assert required in keys, (
+                f"{target} records an RMSD without {required}, so an RMSD over a subset "
+                "of the molecule cannot be told from one over the whole of it")
+
+
+def test_a_partial_atom_match_is_detectable_in_the_rmsd_itself(tmp_path):
+    """The counts are only useful if they really do differ when the sets do."""
+    whole = tmp_path / "whole.pdbqt"
+    part = tmp_path / "part.pdbqt"
+    rows = [
+        "ATOM      1  C1  UNL     1       0.000   0.000   0.000  0.00  0.00    +0.000 C ",
+        "ATOM      2  C2  UNL     1       1.500   0.000   0.000  0.00  0.00    +0.000 C ",
+        "ATOM      3  O1  UNL     1       3.000   0.000   0.000  0.00  0.00    +0.000 OA",
+    ]
+    whole.write_text("\n".join(rows) + "\n")
+    part.write_text("\n".join(rows[:2]) + "\n")
+    m = an.symmetry_corrected_rmsd(part, whole)
+    assert m["ok"]
+    assert m["atoms_a"] == 2 and m["atoms_b"] == 3
+    assert m["atoms_matched"] == 2, (
+        "the assignment matched more atoms than the smaller file holds")
+    assert m["atoms_matched"] != m["atoms_b"]
+
+
+def test_the_tight_box_edge_is_the_one_the_run_measured():
+    """4.1c estimated the tight box's short edge at about 14 A from acarbose
+    conformers taken from another structure. The run built it from the acarbose
+    bound in 8FJC and the short edge is 19.5 A. The conclusion is unchanged,
+    since 19.5 A still refuses almost every conformer, but the figure in the
+    protocol has to be the measured one.
+    """
+    import json
+
+    boxes_path = HERE / "out" / "boxes.json"
+    if not boxes_path.exists():
+        pytest.skip("no committed boxes.json in this checkout")
+    boxes = json.loads(boxes_path.read_text())
+    tight = boxes["boxes"]["tight_auto"]["size"]
+    min_edge = min(tight)
+    assert min_edge == pytest.approx(19.5, abs=1e-6), (
+        f"the committed run built a tight box of {tight}; the protocol's count of refused "
+        "conformers is computed against its shortest edge and has to be recomputed")
+
+    poses = REPO_ROOT / "data" / "poses"
+    if not poses.exists():
+        pytest.skip("data/poses is not present in this checkout")
+    refused = 0
+    total = 0
+    for p in sorted(poses.glob("*split_*.pdbqt")):
+        try:
+            d = rd.ligand_diameter_A(p)
+        except ValueError:
+            continue
+        total += 1
+        refused += d > min_edge
+    assert total == 972
+    assert refused == 936, f"{refused} of {total} conformers exceed {min_edge} A"
+
+    text = (HERE / "PROTOCOL.md").read_text()
+    # Both numbers on one line, because either alone is satisfied by prose elsewhere in
+    # the document and a bare substring search over the whole file is not a check.
+    # The row of the edge table whose first cell is this edge. Searching the whole
+    # document instead is not a check: the prose and the amendment log both carry both
+    # numbers, so a count removed from the table alone went undetected by the first
+    # version of this guard and the mutation control caught that.
+    rows = [l for l in text.splitlines()
+            if l.startswith("|") and l.split("|")[1].strip().startswith(f"{min_edge} A")]
+    assert rows, (
+        f"the table of cube edges in 4.1c has no row for {min_edge} A, which is the edge "
+        "the run actually built")
+    assert any(str(refused) in r and str(total) in r for r in rows), (
+        f"the {min_edge} A row of the edge table does not state that {refused} of {total} "
+        f"conformers exceed it: {rows[0][:100]}")

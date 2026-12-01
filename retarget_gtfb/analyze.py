@@ -808,33 +808,82 @@ def main() -> int:
         boxes = json.loads(boxes_path.read_text())
         crystal = Path(boxes["native_ligand_pdbqt"])
         cal = {}
+        cal_rows_seen, cal_poses_found = 0, 0
         for box in ("wide_28", "tight_auto"):
             rs = [r for r in good if r["kind"] == "calibration" and r["box_id"] == box
                   and r["receptor_id"] == "8FJC"]
             per_seed = []
             for r in rs:
+                cal_rows_seen += 1
                 pose = Path(str(r["pose_pdbqt"]).replace(".pdbqt", "_split_1.pdbqt"))
                 if not pose.exists():
                     pose = Path(r["pose_pdbqt"])
                 if pose.exists() and crystal.exists():
+                    cal_poses_found += 1
                     m = symmetry_corrected_rmsd(pose, crystal)
                     if m.get("ok"):
+                        # The atom counts travel with the RMSD. A minimum-cost
+                        # assignment matches only as many atoms as the smaller set
+                        # holds, so an RMSD computed over a subset of the molecule
+                        # would otherwise be indistinguishable from one over all of it.
                         per_seed.append({"dock_seed": r["dock_seed"], "rmsd_A": m["rmsd_A"],
-                                         "vina_kcal": r["vina_kcal"]})
+                                         "vina_kcal": r["vina_kcal"],
+                                         "atoms_matched": m["atoms_matched"],
+                                         "atoms_in_pose": m["atoms_a"],
+                                         "atoms_in_crystal_ligand": m["atoms_b"],
+                                         "whole_molecule_matched":
+                                             m["atoms_matched"] == m["atoms_a"] == m["atoms_b"]})
             if per_seed:
                 cal[box] = {
                     "per_seed": per_seed,
                     "rmsd_A": agg([d["rmsd_A"] for d in per_seed]),
                     "vina_kcal": agg([d["vina_kcal"] for d in per_seed]),
                     "passes_2A_standard": bool(max(d["rmsd_A"] for d in per_seed) < 2.0),
+                    "whole_molecule_matched_in_every_seed":
+                        all(d["whole_molecule_matched"] for d in per_seed),
+                    "partial_match_warning": (
+                        None if all(d["whole_molecule_matched"] for d in per_seed) else
+                        "At least one seed's RMSD was computed over fewer atoms than the "
+                        "molecule holds, so it is an RMSD over part of the ligand and the "
+                        "figure understates the deviation. Read the per-seed atom counts "
+                        "before using this number."),
                     "interpretation":
                         "A redocking control reproduces the crystallographic pose of the ligand "
                         "that is actually bound in this structure. Under 2 A is the usual bar. "
                         "Above it, pose-level claims about any other ligand in this box are not "
                         "supportable, whatever the scores say.",
                 }
-        report["redocking_calibration"] = cal or {
-            "status": "not run", "reason": "no calibration rows in results"}
+        if cal:
+            report["redocking_calibration"] = cal
+        elif cal_rows_seen:
+            # The distinction matters more than any number in this report. Rule 1 gates
+            # every pose-level claim, so a gate that could not be evaluated must not be
+            # reported in the same words as a gate that was never requested. This fires
+            # whenever the results are read on a machine that does not hold the pose
+            # files, which is the normal case when the run and the analysis are done in
+            # different places.
+            report["redocking_calibration"] = {
+                "status": "could not be evaluated",
+                "reason": f"{cal_rows_seen} calibration run(s) are recorded, but their pose "
+                          f"files were not readable from here ({cal_poses_found} found) and "
+                          f"the crystallographic ligand "
+                          f"{'was' if crystal.exists() else 'was not'} readable. The RMSD was "
+                          f"therefore not computed in this report.",
+                "consequence": "Decision rule 1 is unevaluated, not passed. No pose-level "
+                               "claim about any ligand is supportable from this report. Re-run "
+                               "the analysis where out/poses and the receptor directory live.",
+                "calibration_runs_recorded": cal_rows_seen,
+                "pose_files_found": cal_poses_found,
+            }
+            report["caveats"].append(
+                f"The redocking calibration could not be evaluated here: {cal_rows_seen} "
+                f"calibration run(s) are recorded but {cal_rows_seen - cal_poses_found} of "
+                f"their pose files were not readable from this machine. Decision rule 1 "
+                f"gates every pose-level claim and is unevaluated in this report, which is "
+                f"not the same as passed.")
+        else:
+            report["redocking_calibration"] = {
+                "status": "not run", "reason": "no calibration rows in results"}
 
     # ---- null tests ----
     # The candidates are docked with 5 seeds and the null members with 3. Taking the
@@ -854,6 +903,34 @@ def main() -> int:
             return {k: min(v) for k, v in d.items()}
         return {k: float(np.mean(v)) for k, v in d.items()}
 
+    def seeds_realised(kind: str, box="wide_28", cseed=42,
+                       receptor="8FJC") -> dict[str, set[int]]:
+        d: dict[str, set[int]] = defaultdict(set)
+        for r in subset(kind, box, cseed, receptor):
+            d[r["id"]].add(int(r["dock_seed"]))
+        return d
+
+    def shared_seeds(cand_kind: str, null_kind: str, **kw) -> set[int]:
+        """
+        The docking seeds every entity on both sides actually has, intersected with the
+        planned null seed set.
+
+        The planned set cannot be used on its own. A partial campaign can leave the null
+        members with fewer seeds than the candidates, and restricting the candidates to
+        the planned set while the nulls hold only one seed hands the candidate the extra
+        draws that this restriction exists to remove. Measured on the Tier 1 plus partial
+        Tier 2 run of 2026-11-28: the planned set is {1, 2, 3}, the null A members carry
+        seed 1 alone, and best-of-three against best-of-one moved the wild type from
+        -7.775 to -8.644 kcal/mol, an advantage of 0.869 kcal/mol that belongs to the
+        extra draws and not to the sequence. That is larger than the test's own minimum
+        detectable effect, so the bias was not academic.
+        """
+        per = (list(seeds_realised(cand_kind, **kw).values())
+               + list(seeds_realised(null_kind, **kw).values()))
+        if not per:
+            return set()
+        return set.intersection(*per) & NULL_SEEDS
+
     nulls = {}
     seq_of = {c["id"]: c["sequence"] for c in SEQUENCES["contenders"]}
     lead_id = next(c["id"] for c in SEQUENCES["contenders"]
@@ -864,33 +941,55 @@ def main() -> int:
     cand = scores_for("contender")
 
     # Seed-matched, used for every null test.
-    cand_m = {s: scores_for("contender", seeds=NULL_SEEDS, stat=s) for s in ("best", "mean")}
-    a_m = {s: scores_for("null_a", seeds=NULL_SEEDS, stat=s) for s in ("best", "mean")}
-    b_m = {s: scores_for("null_b", seeds=NULL_SEEDS, stat=s) for s in ("best", "mean")}
+    seeds_by_family = {k: shared_seeds("contender", k) for k in ("null_a", "null_b")}
+    cand_by_family = {k: {s: scores_for("contender", seeds=v, stat=s)
+                          for s in ("best", "mean")}
+                      for k, v in seeds_by_family.items()}
+    a_m = {s: scores_for("null_a", seeds=seeds_by_family["null_a"], stat=s)
+           for s in ("best", "mean")}
+    b_m = {s: scores_for("null_b", seeds=seeds_by_family["null_b"], stat=s)
+           for s in ("best", "mean")}
     report["null_test_seed_matching"] = {
-        "seeds_used_on_both_sides": sorted(NULL_SEEDS),
+        "seeds_planned_for_null_sets": sorted(NULL_SEEDS),
+        "seeds_used_on_both_sides_per_null_family":
+            {k: sorted(v) for k, v in seeds_by_family.items()},
         "why": "Candidates are docked with more seeds than null members. Comparing the best "
                "of 5 against the best of 3 would favour the candidate through the extra "
-               "draws alone, so both sides are restricted to the seeds they share.",
+               "draws alone, so both sides are restricted to the seeds they share. The set "
+               "is the one the run actually produced, not the one it planned, because a "
+               "partial run can leave the nulls with fewer seeds than were planned and "
+               "restricting to the plan would reinstate the bias.",
         "statistics_reported": ["best across the shared seeds", "mean across the shared seeds"],
     }
+    for fam, used in seeds_by_family.items():
+        members = seeds_realised(fam)
+        if members and used != NULL_SEEDS:
+            report["caveats"].append(
+                f"{fam} was compared on docking seed(s) {sorted(used) or 'none'} rather than "
+                f"the planned {sorted(NULL_SEEDS)}, because that is the set every entity on "
+                f"both sides actually has. Restricting the candidates to the planned set "
+                f"while the nulls hold fewer seeds would give the candidates the extra draws.")
 
     pairings = [
-        ("reference_scaffold_vs_null_B_composition_matched", lead_id, b_m,
+        ("reference_scaffold_vs_null_B_composition_matched", lead_id, "null_b", b_m,
          "PRIMARY TEST, pre-registered. The reference scaffold CAHWRPWHC against "
          "permutations of its own residues, so composition and net charge are held fixed "
          "and only the sequence order varies."),
-        ("wild_type_vs_null_A_composition_matched", wt_id, a_m,
+        ("wild_type_vs_null_A_composition_matched", wt_id, "null_a", a_m,
          "SECONDARY TEST, pre-registered. The wild-type lead CPHWRPWHC against null A, "
          "which is composed of permutations of the wild-type sequence."),
-        ("reference_scaffold_vs_null_A_as_originally_reported", lead_id, a_m,
+        ("reference_scaffold_vs_null_A_as_originally_reported", lead_id, "null_a", a_m,
          "NOT A VALID TEST, reported for comparison only. This is the pairing the existing "
          "campaign reports. Null A members carry 86 heavy atoms against the reference "
          "scaffold's 84, so it confounds sequence order with a composition difference. "
          "Included to show what the original number becomes on the new receptor."),
     ]
-    for name, ident, null_by_stat, note in pairings:
-        entry = {"candidate_id": ident, "candidate_sequence": seq_of.get(ident), "note": note}
+    for name, ident, null_kind, null_by_stat, note in pairings:
+        used = seeds_by_family[null_kind]
+        cand_m = cand_by_family[null_kind]
+        entry = {"candidate_id": ident, "candidate_sequence": seq_of.get(ident), "note": note,
+                 "seeds_used_on_both_sides": sorted(used),
+                 "seeds_planned_for_null_sets": sorted(NULL_SEEDS)}
         for stat in ("best", "mean"):
             c, null = cand_m[stat], null_by_stat[stat]
             if ident in c and len(null) >= 5:
@@ -899,7 +998,8 @@ def main() -> int:
             else:
                 entry[f"by_{stat}_across_shared_seeds"] = {
                     "status": "not run",
-                    "reason": f"candidate present: {ident in c}; null members: {len(null)}"}
+                    "reason": f"candidate present: {ident in c}; null members: {len(null)}; "
+                              f"docking seeds shared by both sides: {sorted(used) or 'none'}"}
         # What this null could have detected at all. Without it a p value above 0.05
         # cannot be read, because "no effect" and "no power" look identical.
         for stat in ("best", "mean"):
@@ -997,13 +1097,21 @@ def main() -> int:
     # absent ion leaves open volume that the steric terms can fill. Both effects are
     # local to the site, which is why this is run rather than argued about.
     ca_cfg = (boxes.get("calcium_condition") or {}) if boxes else {}
-    ca_cont = scores_for("contender", seeds=NULL_SEEDS, receptor="8FJC_CA")
+    # The same realised-seed rule as the null tests, for the same reason: this arm pairs
+    # each molecule's score on the calcium-bearing receptor against its score on the
+    # base one, and if one side ran fewer seeds than the other, the paired difference
+    # would carry the extra draws rather than the ion.
+    ca_realised = [v for kind in ("contender", "null_a", "null_b")
+                   for v in list(seeds_realised(kind, receptor="8FJC_CA").values())
+                   + list(seeds_realised(kind).values())]
+    ca_seeds = set.intersection(*([set(NULL_SEEDS)] + ca_realised)) if ca_realised else set()
+    ca_cont = scores_for("contender", seeds=ca_seeds, receptor="8FJC_CA")
     if ca_cont:
-        base_cont = scores_for("contender", seeds=NULL_SEEDS)
-        ca_b = scores_for("null_b", seeds=NULL_SEEDS, receptor="8FJC_CA")
-        base_b = {k: v for k, v in b_m["best"].items() if k in ca_b}
-        ca_a = scores_for("null_a", seeds=NULL_SEEDS, receptor="8FJC_CA")
-        base_a = {k: v for k, v in a_m["best"].items() if k in ca_a}
+        base_cont = scores_for("contender", seeds=ca_seeds)
+        ca_b = scores_for("null_b", seeds=ca_seeds, receptor="8FJC_CA")
+        base_b = {k: v for k, v in scores_for("null_b", seeds=ca_seeds).items() if k in ca_b}
+        ca_a = scores_for("null_a", seeds=ca_seeds, receptor="8FJC_CA")
+        base_a = {k: v for k, v in scores_for("null_a", seeds=ca_seeds).items() if k in ca_a}
         shared_c = sorted(set(ca_cont) & set(base_cont))
         deltas = [ca_cont[k] - base_cont[k] for k in shared_c]
 
@@ -1043,9 +1151,16 @@ def main() -> int:
                 m = symmetry_corrected_rmsd(pose, crystal)
                 if m.get("ok"):
                     ca_cal.append({"dock_seed": r["dock_seed"], "rmsd_A": m["rmsd_A"],
-                                   "vina_kcal": r["vina_kcal"]})
+                                   "vina_kcal": r["vina_kcal"],
+                                   "atoms_matched": m["atoms_matched"],
+                                   "atoms_in_pose": m["atoms_a"],
+                                   "atoms_in_crystal_ligand": m["atoms_b"],
+                                   "whole_molecule_matched":
+                                       m["atoms_matched"] == m["atoms_a"] == m["atoms_b"]})
 
         report["calcium_condition"] = {
+            "seeds_used_on_both_receptors": sorted(ca_seeds),
+            "seeds_planned_for_null_sets": sorted(NULL_SEEDS),
             "receptor_built_by_prepare_step": {k: ca_cfg.get(k) for k in
                                                ("ca_ions_in_file", "ca_ions_kept",
                                                 "ca_atoms_in_pdbqt", "keep_radius_A", "ions")},
@@ -1117,13 +1232,20 @@ def main() -> int:
 
     # ---- off-target selectivity ----
     # Seed-matched: the counter-screens use 3 seeds, the on-target set 5.
-    on_target = scores_for("contender", seeds=NULL_SEEDS)
+    off_seeds = set.intersection(*([set(NULL_SEEDS)]
+                                   + [v for rid in ("1SMD", "1LZ1")
+                                      for v in seeds_realised("contender",
+                                                              receptor=rid).values()]
+                                   + list(seeds_realised("contender").values()))) \
+        if any(seeds_realised("contender", receptor=rid) for rid in ("1SMD", "1LZ1")) \
+        else set()
+    on_target = scores_for("contender", seeds=off_seeds)
     off = {}
     for rid in ("1SMD", "1LZ1"):
         s: dict[str, list[float]] = defaultdict(list)
         for r in good:
             if r["receptor_id"] == rid and r["box_id"] == "wide_28" \
-                    and r["dock_seed"] in NULL_SEEDS:
+                    and r["dock_seed"] in off_seeds:
                 s[r["id"]].append(r["vina_kcal"])
         if s:
             off[rid] = {k: round(min(v), 3) for k, v in sorted(s.items())}
@@ -1134,7 +1256,8 @@ def main() -> int:
                 if ident in on_target:
                     sel.setdefault(ident, {})[f"ddg_vs_{rid}"] = round(on_target[ident] - v, 3)
         report["off_target_selectivity"] = {
-            "seeds_used_on_both_sides": sorted(NULL_SEEDS),
+            "seeds_used_on_both_sides": sorted(off_seeds),
+            "seeds_planned_for_null_sets": sorted(NULL_SEEDS),
             "on_target_best": {k: round(v, 3) for k, v in sorted(on_target.items())},
             "off_target_best": off, "delta_delta_g": sel,
             "vina_standard_error_kcal": VINA_SE_KCAL,
@@ -1151,6 +1274,11 @@ def main() -> int:
               if v["vina"]["n"] > 1 and v["vina"]["range"] is not None}
     if nondet:
         report["seed_sensitivity"] = {
+            "population": "every entity with more than one docking seed, the calibration "
+                          "ligand included. The noise_floor section reports the same median "
+                          "over the non-calibration entities only, so the two figures differ "
+                          "by the calibration ligand and are not two measurements of one "
+                          "quantity.",
             "per_entity_score_range_kcal": {k: v for k, v in sorted(nondet.items())},
             "median_range": round(float(np.median(list(nondet.values()))), 3),
             "max_range": round(max(nondet.values()), 3),
@@ -1235,9 +1363,19 @@ def main() -> int:
     # ---- the noise floor, in one place ----
     # Tests 4, 5 and 6 in section 5 of PROTOCOL.md cannot be adjudicated unless the
     # claimed difference and every measured source of spread are set side by side.
-    seed_ranges = [e["vina"]["range"] for e in primary.values()
-                   if e.get("vina") and e["vina"].get("range") is not None
-                   and e["kind"] != "calibration"]
+    # Only entities that actually have more than one docking seed carry a spread. An
+    # entity docked once has range 0.0 by construction, and including those made the
+    # median 0.0 on the 2026-11-28 partial run, where 31 of 35 non-calibration entities
+    # held a single seed. A median docking-seed spread of zero would license exactly the
+    # claims this section exists to refuse, and it contradicted the seed_sensitivity
+    # section of the same report, which counts only n > 1. Named rather than silent.
+    multi = [e for e in primary.values()
+             if e.get("vina") and e["vina"].get("range") is not None
+             and e["kind"] != "calibration" and e["vina"].get("n", 0) > 1]
+    single_seed_entities = len([e for e in primary.values()
+                                if e.get("vina") and e["kind"] != "calibration"
+                                and e["vina"].get("n", 0) <= 1])
+    seed_ranges = [e["vina"]["range"] for e in multi]
     pose_spreads = [e["pose_rmsd_across_seeds_A"]["mean"] for e in primary.values()
                     if e.get("pose_rmsd_across_seeds_A")]
     conf_block = report.get("conformer_seed_effect") or {}
@@ -1255,6 +1393,16 @@ def main() -> int:
             round(float(np.median(pose_spreads)), 3) if pose_spreads else None,
         "conformer_seed_spread_kcal": (conf_spread.get("worst")
                                        if isinstance(conf_spread, dict) else None),
+        "median_population": "non-calibration entities with more than one docking seed. "
+                             "The seed_sensitivity section reports the same median with the "
+                             "calibration ligand included, which is the narrower-spread "
+                             "molecule, so that figure is the lower of the two.",
+        "entities_contributing_a_docking_seed_spread": len(seed_ranges),
+        "entities_docked_once_and_therefore_excluded": single_seed_entities,
+        "why_single_seed_entities_are_excluded":
+            "An entity docked with one seed has a score range of 0.0 by construction, not a "
+            "measured spread of zero. Including them drags the median toward zero and would "
+            "make the floor look lower than anything this run measured.",
         "vina_reference_standard_error_kcal": VINA_SE_KCAL,
         "vina_reference_standard_error_source": VINA_SE_SOURCE,
         "minimum_detectable_effect_kcal":
@@ -1265,6 +1413,22 @@ def main() -> int:
             (primary_test.get("effect_in_null_terms") or {}).get("advantage_in_null_sd"),
     }
     exceeded = []
+    if claimed is None:
+        # The path that produced a false sentence on the 2026-11-28 run: with the primary
+        # test absent, claimed is None, the comparison loop below was skipped, exceeded
+        # stayed empty, and the empty list selected the wording for an advantage that had
+        # cleared every source of noise. A missing measurement must never read as a passed
+        # one, which is the same defect class this package exists to find elsewhere.
+        floor["claimed_advantage_is_smaller_than"] = (
+            "not applicable: the primary null test did not run in this result set, so no "
+            "advantage was measured and there is nothing to compare against the noise.")
+        floor["reading"] = (
+            "The primary test, the reference scaffold against null B, did not run here, so "
+            "this section reports no advantage at all. Nothing in it supports or weakens any "
+            "claim about any candidate. The spreads listed above stand on their own, as the "
+            "floor that a margin would have to clear if the test were run.")
+        report["noise_floor"] = floor
+        exceeded = None
     if claimed is not None and claimed <= 0:
         floor["claimed_advantage_is_smaller_than"] = (
             "not applicable: the candidate did not score better than the null mean at all, "
