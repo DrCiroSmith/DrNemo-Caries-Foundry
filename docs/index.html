@@ -1573,6 +1573,521 @@
       }
     }
 
+    /* Dual-Mode Visibility & Topbar Mode Switch */
+    body[data-mode="overview"] .tech-mode-only {
+      display: none !important;
+    }
+
+    body[data-mode="technical"] .overview-mode-only {
+      display: none !important;
+    }
+
+    .mode-switch {
+      display: inline-grid;
+      grid-template-columns: repeat(2, auto);
+      padding: 3px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--hairline);
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .mode-switch-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+    }
+
+    .mode-switch-btn.active {
+      background: var(--bg-panel);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    }
+
+    /* Overview Mode Layout Adjustments */
+    body[data-mode="overview"] .instrument-grid {
+      grid-template-columns: minmax(0, 56fr) minmax(430px, 44fr);
+      height: auto;
+      min-height: calc(100vh - 52px);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    body[data-mode="overview"] .leads-bar {
+      flex-wrap: wrap;
+    }
+
+    body[data-mode="overview"] .molecular-stage-container {
+      min-height: 460px;
+    }
+
+    .chip-code-sub {
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 400;
+    }
+
+    .lead-chip.active .chip-code-sub {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .overview-stage-guide {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    /* Plain-English Overview Right Hero Column */
+    .overview-hero-pane {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px 30px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--hairline);
+      min-width: 0;
+    }
+
+    .overview-h1 {
+      font-size: clamp(26px, 2.3vw, 34px);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.028em;
+      color: var(--text-primary);
+      text-wrap: balance;
+      margin-bottom: 16px;
+    }
+
+    .story-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .story-block {
+      padding: 15px 0;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .story-heading {
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      text-wrap: balance;
+    }
+
+    .story-copy {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      max-width: 64ch;
+      text-wrap: pretty;
+    }
+
+    .overview-cta-wrap {
+      padding-top: 18px;
+      margin-top: 4px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .overview-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ov-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 8px 15px;
+      border-radius: 7px;
+      border: 1px solid var(--accent-solid);
+      background: var(--accent-solid);
+      color: var(--accent-fg);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .ov-btn-primary:hover {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+    }
+
+    .ov-btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 8px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .ov-btn-secondary:hover {
+        background: var(--bg-surface-hover);
+      }
+    }
+
+    .ov-text-link {
+      font-size: 13px;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+      align-self: flex-start;
+    }
+
+    .ov-text-link:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    /* Overview Lower Band: 4 Visual Sanity Checks & Healthcare Takeaway */
+    .overview-lower {
+      width: 100%;
+      background: var(--bg-canvas);
+    }
+
+    .overview-lower-inner {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 48px 28px 64px;
+    }
+
+    .ov-section-h2 {
+      font-size: clamp(22px, 2vw, 27px);
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.022em;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+      text-wrap: balance;
+    }
+
+    .ov-section-lead {
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      max-width: 68ch;
+      margin-bottom: 24px;
+      text-wrap: pretty;
+    }
+
+    .sanity-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--hairline);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .sanity-cell {
+      background: var(--bg-panel);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .sanity-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .sanity-title-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--text-primary);
+    }
+
+    .sanity-title-row svg {
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .sanity-title {
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      text-wrap: balance;
+    }
+
+    .sanity-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .sanity-badge.fail {
+      color: var(--status-fail);
+      background: var(--status-fail-bg);
+      border: 1px solid var(--status-fail-border);
+    }
+
+    .sanity-badge.warn {
+      color: var(--status-warn);
+      background: var(--status-warn-bg);
+      border: 1px solid var(--status-warn-border);
+    }
+
+    .sanity-desc {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      text-wrap: pretty;
+      max-width: 62ch;
+    }
+
+    .sanity-meter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .meter-line {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .meter-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meter-label-row strong {
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .meter-fill.pass { background: var(--status-pass); }
+    .meter-fill.fail { background: var(--status-fail); }
+    .meter-fill.warn { background: var(--status-warn); }
+
+    .ov-inline-action {
+      align-self: flex-start;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .ov-inline-action:hover {
+        background: var(--bg-surface-hover);
+      }
+    }
+
+    /* Healthcare Data & AI Takeaway Band */
+    .takeaway-band {
+      margin-top: 48px;
+      padding-top: 40px;
+      border-top: 1px solid var(--hairline);
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 36px;
+      align-items: start;
+    }
+
+    .takeaway-prose p {
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+      max-width: 65ch;
+      text-wrap: pretty;
+    }
+
+    .proof-facts-list {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .proof-fact-row {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr);
+      align-items: baseline;
+      gap: 16px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .proof-fact-num {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .proof-fact-text {
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 1180px) {
+      body[data-mode="overview"] .instrument-grid {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+
+      .overview-hero-pane {
+        border-left: none;
+        border-top: 1px solid var(--hairline);
+      }
+
+      .takeaway-band {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .topbar {
+        height: auto;
+        min-height: 52px;
+        padding: 8px 12px;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .mode-switch {
+        order: 3;
+        width: 100%;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .mode-switch-btn {
+        min-height: 44px;
+        padding: 0 8px;
+        font-size: 12px;
+        white-space: normal;
+        line-height: 1.2;
+        text-align: center;
+      }
+
+      body[data-mode="overview"] .stage-topbar {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      body[data-mode="overview"] .leads-bar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+      }
+
+      body[data-mode="overview"] .molecular-stage-container,
+      body[data-mode="overview"] #molecular-viewport {
+        min-height: 290px;
+        height: 290px;
+        flex: 0 0 290px;
+      }
+
+      .overview-hero-pane {
+        padding: 20px 16px;
+      }
+
+      .overview-lower-inner {
+        padding: 28px 16px 40px;
+      }
+
+      .sanity-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .ov-btn-primary,
+      .ov-btn-secondary,
+      .ov-inline-action {
+        min-height: 44px;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -1583,7 +2098,7 @@
     }
   </style>
 </head>
-<body>
+<body data-mode="overview">
 
   <header class="topbar">
     <div class="topbar-brand">
@@ -1593,9 +2108,15 @@
           <circle cx="12" cy="12" r="3"></circle>
         </svg>
       </span>
-      <h1 class="brand-title">DrNemo</h1>
+      <span class="brand-title">DrNemo</span>
       <span class="brand-divider" aria-hidden="true"></span>
-      <span class="brand-subtitle">S. mutans GTF-SI (3AIC) vs Salivary Amylase (1SMD) Falsification Studio</span>
+      <span class="brand-subtitle overview-mode-only">Dental Biofilm Drug Discovery &amp; Bias Audit</span>
+      <span class="brand-subtitle tech-mode-only">S. mutans GTF-SI (3AIC) vs Salivary Amylase (1SMD) Falsification Studio</span>
+    </div>
+
+    <div class="mode-switch" id="studio-mode-switch" role="tablist" aria-label="Audience mode">
+      <button type="button" class="mode-switch-btn active" id="btn-mode-overview" role="tab" aria-selected="true" onclick="setAppMode('overview')">Plain-English Overview</button>
+      <button type="button" class="mode-switch-btn" id="btn-mode-technical" role="tab" aria-selected="false" onclick="setAppMode('technical')">Full Technical Studio &amp; 12-Angle Audit</button>
     </div>
 
     <div class="topbar-actions">
@@ -1621,46 +2142,50 @@
     <div class="instrument-grid">
       <section class="stage-pane" id="stage-card" aria-label="3D Molecular Viewport">
         <div class="stage-topbar">
-          <div class="stage-heading-group">
+          <div class="stage-heading-group overview-mode-only">
+            <h2 class="stage-title">3D Enzyme Pocket + Candidate Peptide</h2>
+            <span class="stage-caption">Bacterial sugar-glue enzyme wrapped around a ring peptide</span>
+          </div>
+          <div class="stage-heading-group tech-mode-only">
             <h2 class="stage-title">3AIC Catalytic Pocket</h2>
             <span class="stage-caption">Chain A: GTF-SI Triad (Asp477, Glu515, Asp588) | Chain B: Cyclic Peptide</span>
           </div>
           <div class="status-readout" id="active-lead-badge">
             <span class="status-dot warn" id="active-lead-dot"></span>
-            <span id="active-lead-text">Reference Scaffold</span>
+            <span id="active-lead-text">Reference Design · CAHWRPWHC</span>
           </div>
         </div>
 
         <div class="leads-bar" role="listbox" aria-label="Docked peptide candidates">
           <button type="button" class="lead-chip" onclick="loadLead(0)">
             <span class="status-dot pass"></span>
-            <span>CHPWPHWAC</span>
-            <span class="lead-chip-energy">-9.05 kcal</span>
+            <span class="overview-mode-only">Top Scorer <span class="chip-code-sub">CHPWPHWAC</span></span>
+            <span class="tech-mode-only">CHPWPHWAC <span class="lead-chip-energy">-9.05 kcal</span></span>
           </button>
           <button type="button" class="lead-chip active" onclick="loadLead(1)">
             <span class="status-dot"></span>
-            <span>CAHWRPWHC</span>
-            <span class="lead-chip-energy">-8.19 kcal</span>
+            <span class="overview-mode-only">Reference Design <span class="chip-code-sub">CAHWRPWHC</span></span>
+            <span class="tech-mode-only">CAHWRPWHC <span class="lead-chip-energy">-8.19 kcal</span></span>
           </button>
           <button type="button" class="lead-chip" onclick="loadLead(2)">
             <span class="status-dot fail"></span>
-            <span>CPHWRPWHC</span>
-            <span class="lead-chip-energy">-8.06 kcal</span>
+            <span class="overview-mode-only">Failed Saliva Test <span class="chip-code-sub">CPHWRPWHC</span></span>
+            <span class="tech-mode-only">CPHWRPWHC <span class="lead-chip-energy">-8.06 kcal</span></span>
           </button>
           <button type="button" class="lead-chip" onclick="loadLead(3)">
             <span class="status-dot fail"></span>
-            <span>CPHWRAWHC</span>
-            <span class="lead-chip-energy">-8.89 · P6A Fail</span>
+            <span class="overview-mode-only">Fragile Variant <span class="chip-code-sub">CPHWRAWHC</span></span>
+            <span class="tech-mode-only">CPHWRAWHC <span class="lead-chip-energy">-8.89 · P6A Fail</span></span>
           </button>
           <button type="button" class="lead-chip" onclick="loadLead(4)">
             <span class="status-dot fail"></span>
-            <span>CWPHWRPHC</span>
-            <span class="lead-chip-energy">-9.38 · Null #1</span>
+            <span class="overview-mode-only">Random Shuffle That Beat My Lead <span class="chip-code-sub">CWPHWRPHC</span></span>
+            <span class="tech-mode-only">CWPHWRPHC <span class="lead-chip-energy">-9.38 · Null #1</span></span>
           </button>
         </div>
 
         <div class="molecular-stage-container">
-          <div class="stage-overlay-badge glass-pill" id="viewport-overlay-text">Vina -8.191 kcal/mol · Vinardo -4.99</div>
+          <div class="stage-overlay-badge glass-pill" id="viewport-overlay-text">Reference Design (CAHWRPWHC) · Score -8.19</div>
           <div class="stage-atom-readout glass-pill" id="hovered-atom-readout">Tap or hover atom to inspect</div>
           <div id="molecular-viewport"></div>
           <div class="stage-controls-overlay">
@@ -1670,7 +2195,16 @@
         </div>
 
         <div class="stage-dock">
-          <div class="viewport-toolbar">
+          <div class="overview-stage-guide overview-mode-only">
+            <span>Outer ribbon: cavity bacteria enzyme (the plaque glue factory). Center ring: candidate blocker molecule.</span>
+            <div class="toggle-row">
+              <button type="button" class="toggle-btn active" id="ov-btn-rep-complex" onclick="setRepresentation('complex')">Together</button>
+              <button type="button" class="toggle-btn" id="ov-btn-rep-target" onclick="setRepresentation('target')">Enzyme Only</button>
+              <button type="button" class="toggle-btn" id="ov-btn-rep-ligand" onclick="setRepresentation('ligand')">Peptide Ring</button>
+            </div>
+          </div>
+
+          <div class="viewport-toolbar tech-mode-only">
             <div class="toolbar-group">
               <span class="toolbar-label">View</span>
               <div class="toggle-row">
@@ -1691,10 +2225,10 @@
             </div>
           </div>
 
-          <div class="viewport-color-legend" id="viewport-color-legend"></div>
+          <div class="viewport-color-legend tech-mode-only" id="viewport-color-legend"></div>
         </div>
 
-        <div class="metrics-summary-grid">
+        <div class="metrics-summary-grid tech-mode-only">
           <div class="metric-cell">
             <span class="metric-cell-label">AutoDock Vina (3AIC)</span>
             <span class="metric-cell-val emerald" id="metric-vina">-8.191 kcal/mol</span>
@@ -1722,7 +2256,44 @@
         </div>
       </section>
 
-      <aside class="inspector-rail" id="analysis-tabs-card" aria-label="Biophysical analysis inspector">
+      <aside class="overview-hero-pane overview-mode-only" id="overview-hero-pane" aria-label="Plain-English project overview">
+        <div>
+          <h1 class="overview-h1">Can software design a molecule to stop cavity plaque, or is the computer fooling me?</h1>
+
+          <div class="story-list">
+            <div class="story-block">
+              <h2 class="story-heading">The Real-World Problem</h2>
+              <p class="story-copy">
+                Drills and fillings repair holes in teeth, not the root cause. Cavities start when bacteria (<i>S. mutans</i>) use an enzyme like a glue factory to turn sugar into sticky plaque shields that trap acid against enamel.
+              </p>
+            </div>
+
+            <div class="story-block">
+              <h2 class="story-heading">The Goal</h2>
+              <p class="story-copy">
+                I used Python and 3D molecular modeling to test 260 tiny ring-shaped peptides designed to jam that bacterial glue factory without harming normal human saliva enzymes.
+              </p>
+            </div>
+
+            <div class="story-block">
+              <h2 class="story-heading">The Catch: Why Most AI Drug Claims Fail</h2>
+              <p class="story-copy">
+                Computer simulations love to give flashy winning scores even when the measurement tool is too blurry to tell a real drug from random noise. Instead of stopping at the best score, I built four reality checks to try to disprove my own winner.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="overview-cta-wrap">
+          <div class="overview-btn-row">
+            <button type="button" class="ov-btn-primary" id="btn-open-technical-cta" onclick="setAppMode('technical')">Open Full Technical Studio &amp; Negative-Result Paper &rarr;</button>
+            <button type="button" class="ov-btn-secondary" id="btn-jump-random-shuffle" onclick="loadLead(4)">Inspect Random Shuffle That Beat My Lead</button>
+          </div>
+          <a class="ov-text-link" href="https://github.com/DrCiroSmith/DrNemo-Caries-Foundry/blob/main/paper/negative_result_GTF-SI.md" target="_blank" rel="noopener">Read the full written Negative-Result Paper on GitHub &rarr;</a>
+        </div>
+      </aside>
+
+      <aside class="inspector-rail tech-mode-only" id="analysis-tabs-card" aria-label="Biophysical analysis inspector">
         <div class="segmented-wrap">
           <div class="tab-nav" role="tablist" aria-label="Analysis views">
             <span class="tab-indicator" id="tab-indicator" aria-hidden="true"></span>
@@ -1957,7 +2528,175 @@
       </aside>
     </div>
 
-    <section class="sandbox-section" id="sandbox-zone" aria-label="Interactive Peptide Sandbox and 260-Contender Vault">
+    <section class="overview-lower overview-mode-only" id="overview-lower" aria-label="Visual sanity checks and healthcare engineering summary">
+      <div class="overview-lower-inner">
+        <h2 class="ov-section-h2">How I Tested My Own Winner: Four Visual Sanity Checks</h2>
+        <p class="ov-section-lead">
+          Every check below runs against the committed docking coordinates and audit code. Together they explain why a strong simulation score is not proof that a molecule works.
+        </p>
+
+        <div class="sanity-grid">
+          <div class="sanity-cell">
+            <div>
+              <div class="sanity-top">
+                <span class="sanity-title-row">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 6H3"></path><path d="M10 12H3"></path><path d="M10 18H3"></path><circle cx="17" cy="15" r="3"></circle><path d="m21 19-1.9-1.9"></path>
+                  </svg>
+                  <h3 class="sanity-title">Test the ruler first</h3>
+                </span>
+                <span class="sanity-badge fail">Missed by &gt;2x</span>
+              </div>
+              <p class="sanity-desc" style="margin-top: 10px;">
+                Can the software put a known blocker back into the exact enzyme spot where lab X-rays found it? It missed the true crystal position by more than double the acceptable benchmark limit.
+              </p>
+            </div>
+            <div class="sanity-meter-group">
+              <div class="meter-line">
+                <div class="meter-label-row">
+                  <span>Acceptable target limit</span>
+                  <strong>2.0 &#8491;</strong>
+                </div>
+                <div class="meter-track"><div class="meter-fill pass" style="width: 36%;"></div></div>
+              </div>
+              <div class="meter-line">
+                <div class="meter-label-row">
+                  <span>Software placement error</span>
+                  <strong>4.5 &#8491; (too blurry)</strong>
+                </div>
+                <div class="meter-track"><div class="meter-fill fail" style="width: 82%;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sanity-cell">
+            <div>
+              <div class="sanity-top">
+                <span class="sanity-title-row">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path>
+                  </svg>
+                  <h3 class="sanity-title">Run it four times</h3>
+                </span>
+                <span class="sanity-badge fail">3D position unstable</span>
+              </div>
+              <p class="sanity-desc" style="margin-top: 10px;">
+                Did the molecule land in the same binding position when the simulation ran four independent times? The headline scores looked steady while the 3D molecule landed in completely different places.
+              </p>
+            </div>
+            <div class="sanity-meter-group">
+              <div class="meter-line">
+                <div class="meter-label-row">
+                  <span>Score consistency across 4 runs</span>
+                  <strong>-8.08 &plusmn; 0.41</strong>
+                </div>
+                <div class="meter-track"><div class="meter-fill pass" style="width: 18%;"></div></div>
+              </div>
+              <div class="meter-line">
+                <div class="meter-label-row">
+                  <span>Average 3D jump between runs</span>
+                  <strong>9.11 &#8491; (max 11.80 &#8491;)</strong>
+                </div>
+                <div class="meter-track"><div class="meter-fill fail" style="width: 90%;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sanity-cell">
+            <div>
+              <div class="sanity-top">
+                <span class="sanity-title-row">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M16 3h5v5"></path><path d="M4 20 21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15 21 21"></path><path d="M4 4l5 5"></path>
+                  </svg>
+                  <h3 class="sanity-title">Shuffle the letters</h3>
+                </span>
+                <span class="sanity-badge fail">Beaten by random noise</span>
+              </div>
+              <p class="sanity-desc" style="margin-top: 10px;">
+                Does my designed peptide beat 39 randomly shuffled versions built from the same chemical pieces? No: 23 random shuffles scored just as well or better, including top decoy CWPHWRPHC.
+              </p>
+            </div>
+            <div class="sanity-meter-group">
+              <div class="meter-line">
+                <div class="meter-label-row">
+                  <span>Random shuffles matching or beating lead</span>
+                  <strong>23 of 39 (60% noise chance)</strong>
+                </div>
+                <div class="meter-track"><div class="meter-fill fail" style="width: 59%;"></div></div>
+              </div>
+              <button type="button" class="ov-inline-action" id="btn-show-shuffle-in-3d" onclick="focusLeadFromOverview(4)">Show Winning Random Shuffle (CWPHWRPHC, -9.38) in 3D &uarr;</button>
+            </div>
+          </div>
+
+          <div class="sanity-cell">
+            <div>
+              <div class="sanity-top">
+                <span class="sanity-title-row">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  </svg>
+                  <h3 class="sanity-title">Check saliva survival</h3>
+                </span>
+                <span class="sanity-badge warn">Failed acid &amp; enzyme gate</span>
+              </div>
+              <p class="sanity-desc" style="margin-top: 10px;">
+                Does the molecule hold its preference over normal human saliva enzymes when plaque turns acidic, and avoid oral stomach/mouth enzymes? Plaque acid actually weakened the bacterial target margin.
+              </p>
+            </div>
+            <div class="sanity-meter-group">
+              <div class="meter-line">
+                <div class="meter-label-row">
+                  <span>Acidic plaque bacterial target match</span>
+                  <strong>-7.71</strong>
+                </div>
+                <div class="meter-track"><div class="meter-fill warn" style="width: 77%;"></div></div>
+              </div>
+              <div class="meter-line">
+                <div class="meter-label-row">
+                  <span>Unintended human saliva enzyme match</span>
+                  <strong>-7.89 (stronger off-target hit)</strong>
+                </div>
+                <div class="meter-track"><div class="meter-fill fail" style="width: 79%;"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="takeaway-band">
+          <div class="takeaway-prose">
+            <h2 class="ov-section-h2">Why That Matters for Healthcare Data &amp; AI</h2>
+            <p>
+              In healthcare AI and data engineering, building automated guardrails that catch false positives is far more valuable than celebrating a flattering chart.
+            </p>
+            <p>
+              Instead of shelving a failed computational drug candidate or cherry-picking the best simulation frame, I locked every metric on this page to raw molecular coordinates and built an automated regression suite so unverified claims cannot slip back in.
+            </p>
+            <div class="overview-btn-row" style="margin-top: 18px;">
+              <button type="button" class="ov-btn-primary" onclick="setAppMode('technical')">Open Full Technical Studio &amp; 12-Angle Audit &rarr;</button>
+              <a class="ov-btn-secondary" href="https://github.com/DrCiroSmith/DrNemo-Caries-Foundry/blob/main/paper/negative_result_GTF-SI.md" target="_blank" rel="noopener">Negative-Result Paper</a>
+            </div>
+          </div>
+
+          <div class="proof-facts-list">
+            <div class="proof-fact-row">
+              <span class="proof-fact-num">260</span>
+              <span class="proof-fact-text">Ring-shaped peptide candidates evaluated in 3D against bacterial plaque enzymes and human saliva controls</span>
+            </div>
+            <div class="proof-fact-row">
+              <span class="proof-fact-num">228</span>
+              <span class="proof-fact-text">Automated data-integrity, coordinate provenance, and property tests locking every published figure</span>
+            </div>
+            <div class="proof-fact-row">
+              <span class="proof-fact-num">0</span>
+              <span class="proof-fact-text">Candidates allowed through as validated inhibitors after failing calibration, repeatability, and shuffle controls</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sandbox-section tech-mode-only" id="sandbox-zone" aria-label="Interactive Peptide Sandbox and 260-Contender Vault">
       <div class="sandbox-inner">
         <div class="sandbox-header">
           <div>
@@ -2117,7 +2856,9 @@
         stephan: "ΔQ = +1.62 (pH 5.2)",
         protease: "0 Sites (RP Shielded)",
         tone: "pass",
-        badge: "Best Affinity · CHPWPHWAC (-9.048 kcal/mol, dominated by 17)"
+        badge: "Best Affinity · CHPWPHWAC (-9.048 kcal/mol, dominated by 17)",
+        plainBadge: "Top Scorer · CHPWPHWAC",
+        plainOverlay: "Top Scorer (CHPWPHWAC) · Score -9.05"
       },
       {
         gen: "Evolved",
@@ -2132,7 +2873,9 @@
         stephan: "ΔQ = +1.62 (pH 5.2)",
         protease: "0 Sites (RP Shielded)",
         tone: "warn",
-        badge: "Reference Scaffold · CAHWRPWHC (12-Angle Audit)"
+        badge: "Reference Scaffold · CAHWRPWHC (12-Angle Audit)",
+        plainBadge: "Reference Design · CAHWRPWHC",
+        plainOverlay: "Reference Design (CAHWRPWHC) · Score -8.19"
       },
       {
         gen: 1,
@@ -2146,7 +2889,9 @@
         stephan: "ΔQ = +1.62 (pH 5.2)",
         protease: "0 Sites (RP Shielded)",
         tone: "fail",
-        badge: "Falsified · Amylase Cross-Reactivity"
+        badge: "Falsified · Amylase Cross-Reactivity",
+        plainBadge: "Failed Saliva Test · CPHWRPWHC",
+        plainOverlay: "Failed Saliva Test (CPHWRPWHC) · Score -8.06"
       },
       {
         gen: "P6A",
@@ -2160,7 +2905,9 @@
         stephan: "ΔQ = +1.62 (pH 5.2)",
         protease: "1 Site (Trypsin Fail)",
         tone: "fail",
-        badge: "P6A Mutant · Trypsin Shield Fail"
+        badge: "P6A Mutant · Trypsin Shield Fail",
+        plainBadge: "Fragile Variant · CPHWRAWHC (Enzyme Fail)",
+        plainOverlay: "Fragile Variant (CPHWRAWHC) · Broken by saliva enzyme"
       },
       {
         gen: "Null #1",
@@ -2174,10 +2921,13 @@
         stephan: "ΔQ = +1.62 (pH 5.2)",
         protease: "0 Sites (RP Shielded)",
         tone: "fail",
-        badge: "Scrambled Null #1 · Beats Lead"
+        badge: "Scrambled Null #1 · Beats Lead",
+        plainBadge: "Random Shuffle #1 · Beat My Lead",
+        plainOverlay: "Random Shuffle (CWPHWRPHC) · -9.38 beats lead -8.19"
       }
     ];
 
+    let currentAppMode = 'overview';
     let currentLeadIdx = 1;
     let lastClickedAtom = null;
     let currentRep = 'complex';
@@ -2631,6 +3381,71 @@
       }
     }
 
+    function updateLeadReadoutsForMode(lead) {
+      if (!lead) return;
+      const isOverview = (currentAppMode === 'overview');
+      const badgeText = document.getElementById('active-lead-text');
+      const badgeDot = document.getElementById('active-lead-dot');
+      if (badgeText) badgeText.innerText = (isOverview && lead.plainBadge) ? lead.plainBadge : lead.badge;
+      if (badgeDot) {
+        badgeDot.className = 'status-dot ' + (lead.tone || 'warn');
+      }
+
+      const overlayText = document.getElementById('viewport-overlay-text');
+      if (overlayText) {
+        if (isOverview && lead.plainOverlay) {
+          overlayText.innerText = lead.plainOverlay;
+        } else {
+          overlayText.innerText = (lead.gen === 'Evolved' || lead.gen === 'Gen 5')
+            ? `Vina ${lead.vina || lead.vina3aic} · Vinardo ${lead.vinardo || 'N/A'}`
+            : `${lead.seq} · Vina ${lead.vina || lead.vina3aic || 'N/A'}`;
+        }
+      }
+    }
+
+    function setAppMode(mode, scrollTopOnSwitch = true) {
+      currentAppMode = (mode === 'technical') ? 'technical' : 'overview';
+      document.body.setAttribute('data-mode', currentAppMode);
+
+      const ovBtn = document.getElementById('btn-mode-overview');
+      const techBtn = document.getElementById('btn-mode-technical');
+      if (ovBtn) {
+        const active = (currentAppMode === 'overview');
+        ovBtn.classList.toggle('active', active);
+        ovBtn.setAttribute('aria-selected', active ? 'true' : 'false');
+      }
+      if (techBtn) {
+        const active = (currentAppMode === 'technical');
+        techBtn.classList.toggle('active', active);
+        techBtn.setAttribute('aria-selected', active ? 'true' : 'false');
+      }
+
+      if (LEADS[currentLeadIdx]) {
+        updateLeadReadoutsForMode(LEADS[currentLeadIdx]);
+      }
+
+      if (scrollTopOnSwitch && typeof window.scrollTo === 'function') {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+
+      requestAnimationFrame(() => {
+        if (viewer) {
+          try {
+            viewer.resize();
+            viewer.render();
+          } catch (e) {}
+        }
+      });
+    }
+
+    function focusLeadFromOverview(idx) {
+      loadLead(idx);
+      const stageEl = document.getElementById('stage-card');
+      if (stageEl && typeof stageEl.scrollIntoView === 'function') {
+        stageEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
     function loadLead(idx) {
       currentLeadIdx = idx;
       const lead = LEADS[idx];
@@ -2639,19 +3454,7 @@
         chip.classList.toggle('active', i === idx);
       });
 
-      const badgeText = document.getElementById('active-lead-text');
-      const badgeDot = document.getElementById('active-lead-dot');
-      if (badgeText) badgeText.innerText = lead.badge;
-      if (badgeDot) {
-        badgeDot.className = 'status-dot ' + (lead.tone || 'warn');
-      }
-
-      const overlayText = document.getElementById('viewport-overlay-text');
-      if (overlayText) {
-        overlayText.innerText = (lead.gen === 'Evolved' || lead.gen === 'Gen 5')
-          ? `Vina ${lead.vina || lead.vina3aic} · Vinardo ${lead.vinardo || 'N/A'}`
-          : `${lead.seq} · Vina ${lead.vina || lead.vina3aic || 'N/A'}`;
-      }
+      updateLeadReadoutsForMode(lead);
 
       const mVina = document.getElementById('metric-vina');
       if (mVina) mVina.innerText = lead.vina || lead.vina3aic || 'N/A';
@@ -2680,6 +3483,9 @@
       currentRep = rep;
       document.querySelectorAll('#btn-rep-complex, #btn-rep-target, #btn-rep-ligand, #btn-rep-surface').forEach(btn => {
         btn.classList.toggle('active', btn.id === `btn-rep-${rep}`);
+      });
+      document.querySelectorAll('#ov-btn-rep-complex, #ov-btn-rep-target, #ov-btn-rep-ligand').forEach(btn => {
+        btn.classList.toggle('active', btn.id === `ov-btn-rep-${rep}`);
       });
       applyStyles();
       if (viewer) {
@@ -3220,6 +4026,9 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const initialMode = (params.get('mode') === 'technical' || window.location.hash === '#technical') ? 'technical' : 'overview';
+      setAppMode(initialMode, false);
       initTheme();
       initViewer();
       updateColorLegend('confidence');
