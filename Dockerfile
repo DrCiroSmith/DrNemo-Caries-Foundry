@@ -30,6 +30,9 @@ RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
 # Copy application code and structure
 COPY . /app/
 
+RUN useradd --create-home --shell /bin/bash appuser && chown -R appuser:appuser /app
+USER appuser
+
 # Expose Streamlit dashboard port
 EXPOSE 8501
 

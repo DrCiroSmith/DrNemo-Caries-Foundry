@@ -23,6 +23,7 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from biophysics_engine import (
     build_macrocycle_3d,
+    get_vina_path,
     run_docking_vina_and_vinardo,
     TARGET_COORDS,
     measure_disulfide_bond
@@ -65,7 +66,7 @@ def dock_single_scrambled(item: Dict[str, Any]) -> Dict[str, Any]:
     if vina_score is not None and split_1.exists():
         # Score mode 1 with Vinardo if needed
         cmd_vinardo = [
-            "/usr/bin/vina",
+            get_vina_path(),
             "--receptor", CFG_1SMD["receptor"],
             "--ligand", str(split_1),
             "--score_only",
@@ -73,6 +74,8 @@ def dock_single_scrambled(item: Dict[str, Any]) -> Dict[str, Any]:
             "--autobox"
         ]
         res_v = subprocess.run(cmd_vinardo, capture_output=True, text=True)
+        if res_v.returncode != 0:
+            raise RuntimeError(f"AutoDock Vina score_only failed (exit {res_v.returncode}): {res_v.stderr.strip()}")
         for line in res_v.stdout.splitlines():
             if "Estimated Free Energy of Binding" in line:
                 vinardo_score = float(line.split(":")[1].split("(")[0].strip())
@@ -111,7 +114,7 @@ def dock_single_scrambled(item: Dict[str, Any]) -> Dict[str, Any]:
         "vina_1smd_kcal": vina_score,
         "vinardo_1smd_kcal": vinardo_score,
         "selectivity_ddg": ddg,
-        "ss_bond_angstrom": ss_dist or 2.06
+        "ss_bond_angstrom": ss_dist if ss_dist is not None else 0.0
     }
 
 
@@ -170,9 +173,10 @@ def main():
         with open(BENCHMARK_JSON, "r", encoding="utf-8") as f:
             bdata = json.load(f)
 
-        if "scrambled_null_distribution" in bdata:
+        perms = bdata.get("scrambled_null_test", {}).get("permutations", [])
+        if perms:
             res_by_seq = {r["sequence"]: r for r in results}
-            for item in bdata["scrambled_null_distribution"]:
+            for item in perms:
                 s = item.get("sequence")
                 if s in res_by_seq:
                     item["vina_1smd_kcal"] = res_by_seq[s]["vina_1smd_kcal"]

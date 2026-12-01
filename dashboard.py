@@ -18,7 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO_ROOT))
 
 import foundry_manager as fm
-from vault import ContenderVault
+from vault import ContenderVault, STATUS_SURVIVED
 
 load_dotenv()
 
@@ -138,13 +138,17 @@ def load_foundry_data():
                 df["Peptide_Sequence"] = df["Job_ID"].apply(extract_peptide)
         if "Status" not in df.columns:
             if "falsification_status" in df.columns:
-                df["Status"] = df["falsification_status"].apply(
-                    lambda s: "SUCCESS"
-                    if str(s).upper() in ("CORROBORATED", "SUCCESS", "PASS", "SCRAMBLED_NULL_CONTROL")
-                    else "FALSIFIED"
-                )
+                def _display_status(raw_status):
+                    s = str(raw_status).upper()
+                    if s in (STATUS_SURVIVED, "SURVIVED", "CORROBORATED", "NOT_CORROBORATED", "SUCCESS", "PASS"):
+                        return "SURVIVED"
+                    if s == "SCRAMBLED_NULL_CONTROL":
+                        return "SCRAMBLED_NULL"
+                    return "FALSIFIED"
+
+                df["Status"] = df["falsification_status"].apply(_display_status)
             else:
-                df["Status"] = "SUCCESS"
+                df["Status"] = "SURVIVED"
         if "Project" not in df.columns or df["Project"].isnull().all():
             df["Project"] = "S_mutans_GTF_SI_3AIC"
         else:
@@ -187,6 +191,14 @@ def apply_lab_styling(df_to_style):
     return styler
 
 
+_VENDORED_3DMOL = REPO_ROOT / "docs" / "vendor" / "3Dmol-min.js"
+_3DMOL_JS_TAG = (
+    f"<script>{_VENDORED_3DMOL.read_text(encoding='utf-8')}</script>"
+    if _VENDORED_3DMOL.exists()
+    else '<script src="https://3Dmol.org/build/3Dmol-min.js"></script>'
+)
+
+
 def _render_3dmol_panel(container, title, caption, dom_id, var_name, safe_pdb, style_js, zoom_js="v.zoomTo();"):
     nav = (
         f"<div style='position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:100;"
@@ -201,7 +213,7 @@ def _render_3dmol_panel(container, title, caption, dom_id, var_name, safe_pdb, s
     <div style="height:350px;width:100%;position:relative;">
       <div id="{dom_id}" style="height:100%;width:100%;position:absolute;"></div>
     </div>
-    <script src="https://3Dmol.org/build/3Dmol-min.js"></script>
+    {_3DMOL_JS_TAG}
     <script>
       function render_{dom_id}() {{
         if (typeof $3Dmol === 'undefined') {{ setTimeout(render_{dom_id}, 100); return; }}
@@ -354,6 +366,12 @@ with tab_popper:
     disproof_path = DATA_DIR / "exhaustive_disproof_report.json"
     if disproof_path.exists():
         disproof_data = json.loads(disproof_path.read_text(encoding="utf-8"))
+        st.caption(
+            "Historical pre-audit snapshot (`data/exhaustive_disproof_report.json`); "
+            "stale labels on Angles 2, 5, and 12 (five seeds before excluding one byte-identical duplicate, "
+            "raw proportion `0.5897`, and Angle 12 literal pass) are superseded by the corrected post-audit verdict "
+            "below and live `scripts/run_exhaustive_disproof.py`."
+        )
         matrix_rows = [
             {
                 "Angle": f"#{a.get('angle')}",

@@ -393,18 +393,21 @@ def test_nothing_still_calls_the_scoring_error_uncited():
     mention both only if it is the withdrawal itself.
     """
     paths = ["README.md", "docs/index.html", "paper/negative_result_GTF-SI.md",
-             "scripts/run_exhaustive_disproof.py", "dashboard.py"]
-    withdrawal = ("and it is not", "I withdraw", "was recorded here as uncited")
+             "scripts/run_exhaustive_disproof.py", "dashboard.py", "falsification_engine.py"]
+    withdrawal = ("and it is not", "I withdraw", "was recorded here as uncited", "Trott and Olson", "Trott & Olson")
     offenders = []
+    banned_phrases = ("uncited", "untraceable", "without a source", "carries no citation")
     for rel in paths:
         f = REPO_ROOT / rel
         if not f.exists():
             continue
-        for n, line in enumerate(f.read_text().splitlines(), 1):
+        lines = f.read_text().splitlines()
+        for n, line in enumerate(lines, 1):
             if "2.85" not in line:
                 continue
-            if ("uncited" in line or "untraceable" in line) and not any(
-                    w in line for w in withdrawal):
+            window = " ".join(lines[max(0, n - 1):min(len(lines), n + 6)])
+            if any(bp in window for bp in banned_phrases) and not any(
+                    w in window for w in withdrawal):
                 offenders.append(f"{rel}:{n}")
     assert not offenders, (
         f"these lines still call the 2.85 kcal/mol constant uncited or "
@@ -821,21 +824,25 @@ def test_the_published_gate_criteria_are_the_criteria_the_code_enforces():
     cannot drift apart again.
     """
     dash = (REPO_ROOT / "dashboard.py").read_text(encoding="utf-8")
-    hunter = (REPO_ROOT / "scripts" / "continuous_hunter.py").read_text(encoding="utf-8")
-    campaign = (REPO_ROOT / "scripts" / "run_campaign.py").read_text(encoding="utf-8")
+    vault_src = (REPO_ROOT / "vault.py").read_text(encoding="utf-8")
     shield = (REPO_ROOT / "solubility_shield.py").read_text(encoding="utf-8")
-    assert "1.95 <= ss_dist <= 2.25" in hunter, "the enforced disulfide window moved"
+    assert "DISULFIDE_MIN_ANGSTROM = 1.95" in vault_src and "DISULFIDE_MAX_ANGSTROM = 2.25" in vault_src, (
+        "the enforced disulfide window in vault.py moved")
     assert "1.95-2.25" in dash, (
         "the dashboard must publish the disulfide window the code enforces, "
         "1.95 to 2.25 Angstroms")
     assert "2.00-2.15" not in dash, "the withdrawn 2.00 to 2.15 window is back"
-    for enforced, published in (("vina_3aic < -7.5", "-7.50 kcal/mol"),
-                                ("selectivity_ddg <= -0.80", "-0.80 kcal/mol"),
-                                ("delta_q >= 1.0", "+1.00")):
-        assert enforced in campaign or enforced in hunter, (
-            f"the enforced threshold {enforced} moved; the dashboard still publishes "
+    for enforced, published in (("AFFINITY_CUTOFF_KCAL = -7.50", "-7.50 kcal/mol"),
+                                ("SELECTIVITY_CUTOFF_KCAL = -0.80", "-0.80 kcal/mol"),
+                                ("STEPHAN_SWITCH_CUTOFF = 1.0", "+1.00")):
+        assert enforced in vault_src, (
+            f"the canonical threshold {enforced} moved in vault.py; the dashboard still publishes "
             f"{published}")
         assert published in dash, f"the dashboard no longer publishes {published}"
+    for runner in ("gtfb_orchestrator.py", "scripts/continuous_hunter.py",
+                   "scripts/run_campaign.py", "scripts/run_real_campaign.py"):
+        assert "classify_contender(" in (REPO_ROOT / runner).read_text(encoding="utf-8"), (
+            f"{runner} no longer delegates to unified vault.classify_contender")
     assert "MAX_DONNAN_CHARGE_PH6 = 4.0" in shield, "the Donnan ceiling moved"
     assert "+4.0" in dash, "the dashboard no longer publishes the Donnan ceiling"
     # No ledger row sits on any of these boundaries, so the published "<=" and

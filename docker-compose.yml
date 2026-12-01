@@ -10,7 +10,7 @@ services:
     volumes:
       - ./data:/app/data
       - ./demo_data:/app/demo_data
-    command: ["pytest", "tests/test_foundry.py", "-v"]
+    command: ["pytest", "tests/", "-v"]
 
   foundry-hunter:
     build:

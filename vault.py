@@ -10,8 +10,15 @@ import csv
 import math
 import sqlite3
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from datetime import datetime, timezone
+
+AFFINITY_CUTOFF_KCAL = -7.50
+SELECTIVITY_CUTOFF_KCAL = -0.80
+STEPHAN_SWITCH_CUTOFF = 1.0
+DISULFIDE_MIN_ANGSTROM = 1.95
+DISULFIDE_MAX_ANGSTROM = 2.25
+DONNAN_MAX_CHARGE_PH6 = 4.0
 
 # Falsification status vocabulary (single source of truth).
 # A candidate that clears every in silico gate is NOT corroborated: surviving a
@@ -50,14 +57,47 @@ DEFAULT_DB_PATH = DATA_DIR / "foundry_contenders.sqlite"
 DEFAULT_CSV_PATH = DATA_DIR / "contenders_ledger.csv"
 
 
-def _is_valid_disulfide(val: Any) -> bool:
-    if val is None:
+def _is_finite_num(val: Any) -> bool:
+    if val is None or isinstance(val, bool):
         return False
     try:
-        f = float(val)
+        return math.isfinite(float(val))
     except (TypeError, ValueError):
         return False
-    return math.isfinite(f) and 1.95 <= f <= 2.25
+
+
+def _is_valid_disulfide(val: Any) -> bool:
+    return _is_finite_num(val) and DISULFIDE_MIN_ANGSTROM <= float(val) <= DISULFIDE_MAX_ANGSTROM
+
+
+def classify_contender(
+    vina_3aic_kcal: Any,
+    selectivity_ddg: Any,
+    ss_bond_angstrom: Any,
+    q_ph60: Any,
+    delta_q_stephan: Any,
+    protease_sites: Any,
+    donnan_max_charge: float = DONNAN_MAX_CHARGE_PH6,
+) -> Tuple[str, int]:
+    """Assign canonical falsification status and rank across all screening gates."""
+    if isinstance(delta_q_stephan, dict):
+        delta_q_stephan = delta_q_stephan.get("delta_q_stephan")
+    if not _is_valid_disulfide(ss_bond_angstrom):
+        return "FALSIFIED_BROKEN_DISULFIDE", 3
+    if (
+        not _is_finite_num(q_ph60)
+        or float(q_ph60) > donnan_max_charge
+        or not _is_finite_num(delta_q_stephan)
+        or float(delta_q_stephan) < STEPHAN_SWITCH_CUTOFF
+        or not _is_finite_num(protease_sites)
+        or int(float(protease_sites)) != 0
+    ):
+        return "FALSIFIED_ORAL_BARRIER", 2
+    if not _is_finite_num(selectivity_ddg) or float(selectivity_ddg) > SELECTIVITY_CUTOFF_KCAL:
+        return "FALSIFIED_AMYLASE_CROSSREACTIVITY", 2
+    if not _is_finite_num(vina_3aic_kcal) or float(vina_3aic_kcal) > AFFINITY_CUTOFF_KCAL:
+        return "SUBTHRESHOLD_AFFINITY", 2
+    return STATUS_SURVIVED, 1
 
 
 class ContenderVault:
@@ -246,7 +286,12 @@ class ContenderVault:
             f"INSERT OR REPLACE INTO contenders ({', '.join(CONTENDER_FIELDS)}) "
             f"VALUES ({placeholders})"
         )
+        cid = rec.get("contender_id")
         with self._connect() as conn:
+            existed = (
+                conn.execute("SELECT 1 FROM contenders WHERE contender_id = ? LIMIT 1", (cid,)).fetchone()
+                is not None
+            )
             try:
                 conn.execute(insert_sql, row)
             except sqlite3.IntegrityError:
@@ -255,12 +300,15 @@ class ContenderVault:
                 else:
                     raise
 
-        file_exists = self.ledger_csv.exists() and self.ledger_csv.stat().st_size > 0
-        with open(self.ledger_csv, "a", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=CONTENDER_FIELDS)
-            if not file_exists:
-                writer.writeheader()
-            writer.writerow({f: rec.get(f) for f in CONTENDER_FIELDS})
+        if existed:
+            self.export_ledger_csv()
+        else:
+            file_exists = self.ledger_csv.exists() and self.ledger_csv.stat().st_size > 0
+            with open(self.ledger_csv, "a", newline="", encoding="utf-8") as f:
+                writer = csv.DictWriter(f, fieldnames=CONTENDER_FIELDS)
+                if not file_exists:
+                    writer.writeheader()
+                writer.writerow({f: rec.get(f) for f in CONTENDER_FIELDS})
 
     def get_contender(self, contender_id: str) -> Optional[Dict[str, Any]]:
         return self._fetch_one(
@@ -342,9 +390,8 @@ class ContenderVault:
         rows = self.get_all_contenders()
         if not rows:
             return
-        fieldnames = list(rows[0].keys())
         with open(self.ledger_csv, "w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer = csv.DictWriter(f, fieldnames=CONTENDER_FIELDS)
             writer.writeheader()
             writer.writerows(rows)
 

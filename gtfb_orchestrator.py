@@ -2,7 +2,6 @@
 """GTF-SI Deterministic Biophysical Screening and Falsification Pipeline."""
 
 import argparse
-import math
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, TypedDict
@@ -23,7 +22,7 @@ from biophysics_engine import (
     relax_with_openmm,
     run_docking_vina_and_vinardo,
 )
-from vault import ContenderVault, STATUS_SURVIVED, SURVIVED_STATUSES
+from vault import ContenderVault, STATUS_SURVIVED, classify_contender, SURVIVED_STATUSES
 
 try:
     from langgraph.graph import END, StateGraph
@@ -59,15 +58,6 @@ class GtfBEvolutionState(TypedDict):
     counter_target: str
     winning_candidate: Optional[Dict[str, Any]]
     audit_results: List[Dict[str, Any]]
-
-
-def _is_finite(val: Any) -> bool:
-    if val is None:
-        return False
-    try:
-        return math.isfinite(float(val))
-    except (TypeError, ValueError):
-        return False
 
 
 def cycle_designer_node(state: dict) -> Dict[str, Any]:
@@ -169,29 +159,20 @@ def falsify_and_rank_node(state: GtfBEvolutionState) -> Dict[str, Any]:
             ranked.append(cd)
             continue
 
-        vina_3aic = cd.get("vina_3aic_kcal")
-        sel_ddg = cd.get("selectivity_ddg")
-        ss_dist = cd.get("ss_bond_angstrom")
-        q60 = cd.get("q_ph60")
-        delta_q = cd.get("delta_q_stephan")
-        if isinstance(delta_q, dict):
-            delta_q = delta_q.get("delta_q_stephan")
-        protease = cd.get("protease_sites")
-
         # Disulfide geometry: build sanity check only (2.050-2.070 A across all 260 rows, non-discriminating).
-        if not _is_finite(ss_dist) or not (1.95 <= float(ss_dist) <= 2.25):
-            cd["falsification_status"], cd["pareto_rank"] = "FALSIFIED_BROKEN_DISULFIDE", 3
-        elif (not _is_finite(q60) or float(q60) > MAX_DONNAN_CHARGE_PH6
-              or not _is_finite(delta_q) or float(delta_q) < 1.0
-              or isinstance(protease, bool) or not _is_finite(protease) or int(protease) != 0):
-            cd["falsification_status"], cd["pareto_rank"] = "FALSIFIED_ORAL_BARRIER", 2
-        elif not _is_finite(sel_ddg) or float(sel_ddg) > -0.80:
-            cd["falsification_status"], cd["pareto_rank"] = "FALSIFIED_AMYLASE_CROSSREACTIVITY", 2
-        elif not _is_finite(vina_3aic) or float(vina_3aic) > -7.50:
-            cd["falsification_status"], cd["pareto_rank"] = "SUBTHRESHOLD_AFFINITY", 2
-        else:
-            cd["falsification_status"], cd["pareto_rank"] = STATUS_SURVIVED, 1
-            if winning is None or float(vina_3aic) < float(winning.get("vina_3aic_kcal", 0.0)):
+        status, rank = classify_contender(
+            vina_3aic_kcal=cd.get("vina_3aic_kcal"),
+            selectivity_ddg=cd.get("selectivity_ddg"),
+            ss_bond_angstrom=cd.get("ss_bond_angstrom"),
+            q_ph60=cd.get("q_ph60"),
+            delta_q_stephan=cd.get("delta_q_stephan"),
+            protease_sites=cd.get("protease_sites"),
+            donnan_max_charge=MAX_DONNAN_CHARGE_PH6,
+        )
+        cd["falsification_status"] = status
+        cd["pareto_rank"] = rank
+        if status == STATUS_SURVIVED:
+            if winning is None or float(cd["vina_3aic_kcal"]) < float(winning.get("vina_3aic_kcal", 0.0)):
                 winning = cd
         ranked.append(cd)
     return {"contenders": ranked, "winning_candidate": winning}

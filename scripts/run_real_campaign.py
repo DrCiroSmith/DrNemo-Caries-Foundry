@@ -20,6 +20,7 @@ import time
 import shutil
 import hashlib
 import random
+import tempfile
 from pathlib import Path
 from typing import Dict, Any, List, Tuple
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -45,13 +46,10 @@ from solubility_shield import (
     count_protease_cleavage_sites,
     MAX_DONNAN_CHARGE_PH6
 )
-from vault import ContenderVault
+from vault import ContenderVault, classify_contender
 
 POSES_DIR = REPO_ROOT / "data" / "poses"
 POSES_DIR.mkdir(parents=True, exist_ok=True)
-
-TMP_DIR = Path("/tmp/foundry_real_campaign")
-TMP_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def parse_heavy_atoms_pdbqt(pdbqt_path: str):
@@ -131,18 +129,20 @@ def worker_dock_calibration(dummy: int = 0) -> Dict[str, Any]:
 def worker_dock_linear_control(dummy: int = 0) -> Dict[str, Any]:
     """Evaluates linearized control SPHWRPWHS at exhaustiveness=16."""
     seq = "SPHWRPWHS"
-    ligand_pdbqt = str(TMP_DIR / "control_linear_SPHWRPWHS.pdbqt")
-    ligand_pdb = str(TMP_DIR / "control_linear_SPHWRPWHS.pdb")
     out_pose = str(POSES_DIR / "control_linear_SPHWRPWHS_3aic.pdbqt")
+    with tempfile.TemporaryDirectory(prefix="drnemo_linear_") as td:
+        work_dir = Path(td)
+        ligand_pdbqt = str(work_dir / "control_linear_SPHWRPWHS.pdbqt")
+        ligand_pdb = str(work_dir / "control_linear_SPHWRPWHS.pdb")
 
-    heavy_atoms = build_macrocycle_3d(seq, ligand_pdbqt, out_pdb=ligand_pdb)
-    dock_res = run_docking_vina_and_vinardo(
-        ligand_pdbqt=ligand_pdbqt,
-        target="3AIC",
-        exhaustiveness=16,
-        cpu=3,
-        out_pdbqt=out_pose
-    )
+        heavy_atoms = build_macrocycle_3d(seq, ligand_pdbqt, out_pdb=ligand_pdb)
+        dock_res = run_docking_vina_and_vinardo(
+            ligand_pdbqt=ligand_pdbqt,
+            target="3AIC",
+            exhaustiveness=16,
+            cpu=3,
+            out_pdbqt=out_pose
+        )
     with open(out_pose, "rb") as f:
         pose_sha = hashlib.sha256(f.read()).hexdigest()
 
@@ -166,45 +166,48 @@ def worker_dock_contender(item: Dict[str, Any]) -> Dict[str, Any]:
     cid = item["contender_id"]
     exh = item.get("exhaustiveness", 8)
 
-    ligand_pdbqt = str(TMP_DIR / f"{cid}.pdbqt")
-    ligand_pdb = str(TMP_DIR / f"{cid}.pdb")
     docked_3aic = str(POSES_DIR / f"{cid}_3aic.pdbqt")
     docked_1smd = str(POSES_DIR / f"{cid}_1smd.pdbqt")
 
-    heavy_atoms = build_macrocycle_3d(seq, ligand_pdbqt, out_pdb=ligand_pdb)
+    with tempfile.TemporaryDirectory(prefix="drnemo_real_") as td:
+        work_dir = Path(td)
+        ligand_pdbqt = str(work_dir / f"{cid}.pdbqt")
+        ligand_pdb = str(work_dir / f"{cid}.pdb")
 
-    # 1. 3AIC Docking
-    dock_3aic = run_docking_vina_and_vinardo(
-        ligand_pdbqt=ligand_pdbqt,
-        target="3AIC",
-        exhaustiveness=exh,
-        cpu=3,
-        out_pdbqt=docked_3aic
-    )
-    vina_3aic = dock_3aic["vina_kcal"]
-    vinardo_3aic = dock_3aic["vinardo_kcal"]
-    ss_dist = dock_3aic["ss_bond_angstrom"]
-    with open(docked_3aic, "rb") as f:
-        pose_sha = hashlib.sha256(f.read()).hexdigest()
+        heavy_atoms = build_macrocycle_3d(seq, ligand_pdbqt, out_pdb=ligand_pdb)
 
-    # 2. 1SMD Amylase Counter-Screen
-    dock_1smd = run_docking_vina_and_vinardo(
-        ligand_pdbqt=ligand_pdbqt,
-        target="1SMD",
-        exhaustiveness=exh,
-        cpu=3,
-        out_pdbqt=docked_1smd
-    )
-    vina_1smd = dock_1smd["vina_kcal"]
-    selectivity_ddg = round(vina_3aic - vina_1smd, 2)
+        # 1. 3AIC Docking
+        dock_3aic = run_docking_vina_and_vinardo(
+            ligand_pdbqt=ligand_pdbqt,
+            target="3AIC",
+            exhaustiveness=exh,
+            cpu=3,
+            out_pdbqt=docked_3aic
+        )
+        vina_3aic = dock_3aic["vina_kcal"]
+        vinardo_3aic = dock_3aic["vinardo_kcal"]
+        ss_dist = dock_3aic["ss_bond_angstrom"]
+        with open(docked_3aic, "rb") as f:
+            pose_sha = hashlib.sha256(f.read()).hexdigest()
 
-    # 3. OpenMM Amber14/GBn2 implicit-solvent energy minimisation of the isolated ligand.
-    #    temp_k only parameterises the integrator object; no integrator step is ever taken,
-    #    so no temperature is sampled and this is not molecular dynamics.
-    try:
-        openmm_kj = relax_with_openmm(ligand_pdb, temp_k=310.15)
-    except Exception:
-        openmm_kj = None
+        # 2. 1SMD Amylase Counter-Screen
+        dock_1smd = run_docking_vina_and_vinardo(
+            ligand_pdbqt=ligand_pdbqt,
+            target="1SMD",
+            exhaustiveness=exh,
+            cpu=3,
+            out_pdbqt=docked_1smd
+        )
+        vina_1smd = dock_1smd["vina_kcal"]
+        selectivity_ddg = round(vina_3aic - vina_1smd, 2)
+
+        # 3. OpenMM Amber14/GBn2 implicit-solvent energy minimisation of the isolated ligand.
+        #    temp_k only parameterises the integrator object; no integrator step is ever taken,
+        #    so no temperature is sampled and this is not molecular dynamics.
+        try:
+            openmm_kj = relax_with_openmm(ligand_pdb, temp_k=310.15)
+        except Exception:
+            openmm_kj = None
 
     # 4. Physical Chemistry & Oral Barriers
     q72 = calc_net_charge_at_ph(seq, 7.2)
@@ -217,30 +220,16 @@ def worker_dock_contender(item: Dict[str, Any]) -> Dict[str, Any]:
 
     le = round(-vina_3aic / heavy_atoms, 3)
 
-    # Falsification gate check
-    donnan_ok = q60 <= MAX_DONNAN_CHARGE_PH6
-    protease_ok = p_sites == 0
-    stephan_ok = delta_q >= 1.0
-    affinity_ok = vina_3aic <= -7.8
-    selectivity_ok = selectivity_ddg <= -0.80
-
-    if donnan_ok and protease_ok and stephan_ok and affinity_ok and selectivity_ok:
-        status = "CORROBORATED"
-        rank = 1
-    elif not donnan_ok or not protease_ok or not stephan_ok:
-        status = "FALSIFIED_ORAL_BARRIER"
-        rank = 3
-    elif not selectivity_ok:
-        status = "FALSIFIED_AMYLASE_CROSSREACTIVITY"
-        rank = 2
-    else:
-        status = "SUBTHRESHOLD_AFFINITY"
-        rank = 2
-
+    status, rank = classify_contender(
+        vina_3aic_kcal=vina_3aic,
+        selectivity_ddg=selectivity_ddg,
+        ss_bond_angstrom=ss_dist,
+        q_ph60=q60,
+        delta_q_stephan=delta_q,
+        protease_sites=p_sites,
+        donnan_max_charge=MAX_DONNAN_CHARGE_PH6,
+    )
     ss_val = ss_dist if ss_dist is not None else 0.0
-    if ss_dist is None:
-        status = "FALSIFIED_BROKEN_DISULFIDE"
-        rank = 3
 
     return {
         "contender_id": cid,
@@ -269,17 +258,18 @@ def worker_dock_scrambled(item: Tuple[int, str]) -> Dict[str, Any]:
     """Docks a single charge-matched scrambled cyclic peptide on 3AIC at exhaustiveness=4."""
     idx, seq = item
     cid = f"scrambled_{idx:02d}_{seq}"
-    ligand_pdbqt = str(TMP_DIR / f"{cid}.pdbqt")
     out_pose = str(POSES_DIR / f"{cid}_3aic.pdbqt")
 
-    heavy_atoms = build_macrocycle_3d(seq, ligand_pdbqt)
-    dock_res = run_docking_vina_and_vinardo(
-        ligand_pdbqt=ligand_pdbqt,
-        target="3AIC",
-        exhaustiveness=8,
-        cpu=3,
-        out_pdbqt=out_pose
-    )
+    with tempfile.TemporaryDirectory(prefix="drnemo_scram_") as td:
+        ligand_pdbqt = str(Path(td) / f"{cid}.pdbqt")
+        build_macrocycle_3d(seq, ligand_pdbqt)
+        dock_res = run_docking_vina_and_vinardo(
+            ligand_pdbqt=ligand_pdbqt,
+            target="3AIC",
+            exhaustiveness=8,
+            cpu=3,
+            out_pdbqt=out_pose
+        )
     with open(out_pose, "rb") as f:
         pose_sha = hashlib.sha256(f.read()).hexdigest()
 
@@ -379,19 +369,29 @@ def main():
             ala_scan_dict[pos_label] = {
                 "sequence": seq, "role": role, "vina_3aic_kcal": m_rec["vina_3aic_kcal"],
                 "vinardo_3aic_kcal": m_rec["vinardo_3aic_kcal"], "vina_1smd_kcal": m_rec["vina_1smd_kcal"],
-                "delta_delta_g_penalty": m_ddg, "is_hotspot": m_ddg >= 0.70,
+                "delta_binding_affinity_kcal": m_ddg, "delta_delta_g_penalty": m_ddg,
+                "is_hotspot": m_ddg >= 0.70,
             }
 
+    pareto_rec = contender_records.get("CAHWRPWHC", wt_rec)
+    champ_fields = ("sequence", "vina_3aic_kcal", "vinardo_3aic_kcal", "ligand_efficiency", "vina_1smd_kcal", "selectivity_ddg", "openmm_relaxed_kj", "ss_bond_angstrom", "pose_sha256")
     benchmark_data = {
         "benchmark_version": "3.0 (100% Real Empirical Physics)",
         "author": "Dr. Roi Castrellon, DDS (DrNemo Oral Biophysics Research)",
         "target_3aic_grid": {"center": list(TARGET_COORDS["3AIC"]["center"]), "size": [28.0, 28.0, 28.0]},
         "target_1smd_grid": {"center": list(TARGET_COORDS["1SMD"]["center"]), "size": [28.0, 28.0, 28.0]},
-        "lead_champion": {k: wt_rec[k] for k in ("sequence", "vina_3aic_kcal", "vinardo_3aic_kcal", "ligand_efficiency", "vina_1smd_kcal", "selectivity_ddg", "openmm_relaxed_kj", "ss_bond_angstrom", "pose_sha256")},
+        "lead_champion": {k: wt_rec[k] for k in champ_fields},
+        "pareto_champion": {k: pareto_rec[k] for k in champ_fields},
         "co_crystal_control": calib_res,
         "linear_control": {"sequence": linear_res["sequence"], "vina_3aic_kcal": linear_res["vina_3aic_kcal"], "vinardo_3aic_kcal": linear_res["vinardo_3aic_kcal"], "cyclization_delta_kcal": round(linear_res["vina_3aic_kcal"] - wt_vina, 3), "pose_sha256": linear_res["pose_sha256"]},
         "scrambled_null_test": {"n_isomers": len(sc_scores), "mean_kcal": null_mean, "std_kcal": null_std, "z_score": round(float((wt_vina - null_mean) / null_std), 2), "p_value": round(float((b_count + 1) / (len(sc_scores) + 1)), 4), "b_count": b_count, "permutations": scrambled_results},
         "alanine_scan": ala_scan_dict,
+        "alanine_scan_meta": {
+            "parent_sequence": "CPHWRPWHC",
+            "parent_vina_3aic_kcal": wt_vina,
+            "largest_affinity_loss_kcal": max((v["delta_binding_affinity_kcal"] for v in ala_scan_dict.values()), default=None),
+            "hotspot_cutoff_kcal": 0.70,
+        },
         "solubility_and_formulation": {k: wt_rec[k] for k in ("q_ph72", "q_ph60", "q_ph52", "delta_q_stephan")} | {"protease_cleavage_sites": wt_rec["protease_sites"], "donnan_compatible": wt_rec["q_ph60"] <= MAX_DONNAN_CHARGE_PH6},
     }
     benchmark_out = REPO_ROOT / "demo_data" / "results" / "falsification_benchmark.json"

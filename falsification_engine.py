@@ -242,7 +242,11 @@ class FalsificationEngine:
                     if lead_selectivity is None or not math.isfinite(lead_selectivity)
                     else "INCONCLUSIVE_WITHIN_NOISE"
                 ),
-                "force_field_reality_check": "DeltaDeltaG = -0.848 kcal/mol, inside an assumed 2.85 kcal/mol scoring error. That error figure carries no citation in this repository and nothing here measures it, so it is an assumption, not a published value",
+                "force_field_reality_check": (
+                    "DeltaDeltaG = -0.848 kcal/mol, inside AutoDock Vina's published 2.85 kcal/mol benchmark "
+                    "standard error (Trott and Olson 2010, J. Comput. Chem. 31:455), an affinity RMSE over 190 "
+                    "complexes rather than a calibrated isoform selectivity threshold"
+                ),
                 "criterion": "DeltaDeltaG (3AIC - 1SMD) <= -0.80 kcal/mol"
             },
             "gate3_scrambled_null_permutation": {

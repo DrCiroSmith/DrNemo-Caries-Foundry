@@ -22,6 +22,17 @@ REPO_ROOT = Path(__file__).parent.resolve()
 sys.path.insert(0, str(REPO_ROOT))
 
 import foundry_manager as fm
+from solubility_shield import MAX_DONNAN_CHARGE_PH6
+
+
+def _print_precheck(seq: str, pre: dict):
+    if not pre.get("valid", True):
+        print(f"\n❌ [ERROR] {pre.get('error', 'Invalid sequence.')}")
+        sys.exit(1)
+    print(f"   Net Charge (pH 7.2): {pre['q_ph72']:+.2f} | (pH 6.0): {pre['q_ph60']:+.2f} | (pH 5.2): {pre['q_ph52']:+.2f}")
+    print(f"   Stephan Switch ΔQ  : +{pre['delta_q_stephan']:.2f} ({'PASS' if pre['stephan_pass'] else 'FAIL'})")
+    print(f"   Donnan Ceiling     : {'PASS' if pre['donnan_pass'] else f'FAIL (q_ph60 > +{MAX_DONNAN_CHARGE_PH6:.1f})'}")
+    print(f"   Protease Cleavage  : {pre['protease_sites']} sites ({'RESISTANT' if pre['protease_pass'] else 'VULNERABLE'})")
 
 
 def print_status():
@@ -117,13 +128,9 @@ def main():
             print("Usage: foundry dock <sequence>")
             sys.exit(1)
         seq = sys.argv[2].strip().upper()
-        # Run precheck first
         pre = fm.precheck_sequence(seq)
         print(f"\n🔍 Pre-check for {seq}:")
-        print(f"   Net Charge (pH 7.2): {pre['q_ph72']:+.2f} | (pH 6.0): {pre['q_ph60']:+.2f} | (pH 5.2): {pre['q_ph52']:+.2f}")
-        print(f"   Stephan Switch ΔQ  : +{pre['delta_q_stephan']:.2f} ({'PASS' if pre['stephan_pass'] else 'FAIL'})")
-        print(f"   Donnan Ceiling     : {'PASS' if pre['donnan_pass'] else 'FAIL (q_ph60 > +2.0)'}")
-        print(f"   Protease Cleavage  : {pre['protease_sites']} sites ({'RESISTANT' if pre['protease_pass'] else 'VULNERABLE'})")
+        _print_precheck(seq, pre)
         
         ok, msg, qid = fm.enqueue_sequence_for_docking(seq)
         if ok:
@@ -152,10 +159,7 @@ def main():
 
         print(f"\n🧬 Point Mutation: {orig_seq} [Pos {pos} -> {target_aa}] = {mutated}")
         pre = fm.precheck_sequence(mutated)
-        print(f"   Net Charge (pH 7.2): {pre['q_ph72']:+.2f} | (pH 6.0): {pre['q_ph60']:+.2f} | (pH 5.2): {pre['q_ph52']:+.2f}")
-        print(f"   Stephan Switch ΔQ  : +{pre['delta_q_stephan']:.2f} ({'PASS' if pre['stephan_pass'] else 'FAIL'})")
-        print(f"   Donnan Ceiling     : {'PASS' if pre['donnan_pass'] else 'FAIL'}")
-        print(f"   Protease Cleavage  : {pre['protease_sites']} sites ({'RESISTANT' if pre['protease_pass'] else 'VULNERABLE'})")
+        _print_precheck(mutated, pre)
 
         ok, msg, qid = fm.enqueue_sequence_for_docking(mutated)
         if ok:
