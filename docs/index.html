@@ -6,120 +6,184 @@
   <title>DrNemo: S. mutans GTF-SI Cyclic Peptide Falsification Studio</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230D9488' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='12 2 20.66 7 20.66 17 12 22 3.34 17 3.34 7 12 2'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E">
   <meta name="description" content="Popperian falsification and negative-control benchmark for Streptococcus mutans GTF-SI (3AIC) vs human salivary amylase (1SMD) using AutoDock Vina, Vinardo, and OpenMM Amber14.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="./vendor/3Dmol-min.js"></script>
-  <script>
-    if (typeof $3Dmol === 'undefined') {
-      document.write('<script src="https://3Dmol.org/build/3Dmol-min.js"><\/script>');
-    }
-  </script>
+  <script src="vendor/3Dmol-min.js"></script>
+  <script src="vendor/anime.min.js"></script>
 
   <style>
+    @font-face { font-family: "Instrument Serif"; font-style: normal; font-weight: 400; font-display: swap; src: url("vendor/fonts/InstrumentSerif-Regular-latin.woff2") format("woff2"); }
+    @font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; font-display: swap; src: url("vendor/fonts/InstrumentSerif-Italic-latin.woff2") format("woff2"); }
+    @font-face { font-family: "Instrument Sans"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("vendor/fonts/InstrumentSans-latin.woff2") format("woff2"); }
+    @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: swap; src: url("vendor/fonts/JetBrainsMono-latin.woff2") format("woff2"); }
+
     :root {
-      --bg-canvas: #F7F8FA;
-      --bg-panel: #FFFFFF;
-      --bg-surface: #F1F3F6;
-      --bg-surface-hover: #E8ECF1;
-      --bg-glass: rgba(255, 255, 255, 0.80);
-      --bg-stage: #EEF1F5;
-      --hairline: rgba(0, 0, 0, 0.08);
-      --hairline-strong: rgba(0, 0, 0, 0.16);
-      --text-primary: #111318;
-      --text-secondary: #4B5563;
-      --text-muted: #5F6876;
-      --accent: #0D9488;
-      --accent-solid: #0F766E;
-      --accent-hover: #115E59;
-      --accent-fg: #FFFFFF;
-      --accent-tint: rgba(13, 148, 136, 0.10);
-      --accent-border: rgba(13, 148, 136, 0.28);
-      --status-pass: #047857;
-      --status-pass-bg: rgba(4, 120, 87, 0.08);
-      --status-pass-border: rgba(4, 120, 87, 0.24);
+      --bg-canvas: #F4F0E6;
+      --bg-panel: #FBF9F3;
+      --bg-surface: #EDE8DB;
+      --bg-surface-hover: #E4DECE;
+      --bg-glass: rgba(251, 249, 243, 0.86);
+      --bg-stage: #E8E3D6;
+      --hairline: rgba(10, 11, 14, 0.16);
+      --hairline-strong: rgba(10, 11, 14, 0.32);
+      --text-primary: #0A0B0E;
+      --text-secondary: #43474F;
+      --text-muted: #646973;
+      --accent: #1D4ED8;
+      --accent-solid: #1D4ED8;
+      --accent-hover: #1E3A8A;
+      --accent-fg: #F8FAFF;
+      --accent-tint: rgba(59, 130, 246, 0.10);
+      --accent-border: rgba(29, 78, 216, 0.32);
+      --copper: #B45309;
+      --copper-tint: rgba(217, 119, 6, 0.12);
+      --status-pass: #1D4ED8;
+      --status-pass-bg: rgba(59, 130, 246, 0.10);
+      --status-pass-border: rgba(29, 78, 216, 0.26);
       --status-warn: #B45309;
-      --status-warn-bg: rgba(180, 83, 9, 0.08);
-      --status-warn-border: rgba(180, 83, 9, 0.24);
-      --status-fail: #B91C1C;
-      --status-fail-bg: rgba(185, 28, 28, 0.08);
-      --status-fail-border: rgba(185, 28, 28, 0.24);
-      --status-info: #0369A1;
-      --status-info-bg: rgba(3, 105, 161, 0.08);
-      --chart-grid: rgba(0, 0, 0, 0.10);
-      --chart-axis: #5F6876;
+      --status-warn-bg: rgba(217, 119, 6, 0.11);
+      --status-warn-border: rgba(180, 83, 9, 0.28);
+      --status-fail: #A3341B;
+      --status-fail-bg: rgba(163, 52, 27, 0.10);
+      --status-fail-border: rgba(163, 52, 27, 0.28);
+      --status-info: #1D4ED8;
+      --status-info-bg: rgba(59, 130, 246, 0.10);
+      --chart-grid: rgba(10, 11, 14, 0.12);
+      --chart-axis: #646973;
+      /* Castrellon Lab shared system, DrNemo signature: vellum ground, crystallography charcoal well */
+      --bg: #F4F0E6;
+      --panel: #FAF7F0;
+      --surface: #EDE8DA;
+      --surface-2: #E3DDCB;
+      --line: #D7D0BE;
+      --line-strong: #B7AE99;
+      --ink: #0A0B0E;
+      --ink-2: #2B2F38;
+      --muted: #585C65;
+      --faint: #6E695F;
+      --accent-strong: #1E3A8A;
+      --copper-strong: #92400E;
+      --fail: #9A3412;
+      --slate: #6B6A66;
+      --obsidian: #0A0B0E;
+      --cobalt: #3B82F6;
+      --reticle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11'%3E%3Cpath d='M5.5 0v11M0 5.5h11' stroke='%230A0B0E' stroke-width='1'/%3E%3C/svg%3E");
+      --ease: cubic-bezier(0.23, 1, 0.32, 1);
+      color-scheme: light;
       --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
       --duration-fast: 160ms;
       --duration-normal: 240ms;
-      --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'IBM Plex Sans', system-ui, sans-serif;
+      --radius: 0px;
+      --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
       --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
     }
 
     [data-theme="dark"] {
-      --bg-canvas: #090B0E;
-      --bg-panel: #0F1217;
-      --bg-surface: #151921;
-      --bg-surface-hover: #1B202B;
-      --bg-glass: rgba(12, 15, 20, 0.74);
-      --bg-stage: #07090C;
-      --hairline: rgba(255, 255, 255, 0.08);
-      --hairline-strong: rgba(255, 255, 255, 0.16);
-      --text-primary: #F4F4F5;
-      --text-secondary: #A1A1AA;
-      --text-muted: #8B93A1;
-      --accent: #14B8A6;
-      --accent-solid: #14B8A6;
-      --accent-hover: #2DD4BF;
-      --accent-fg: #042F2E;
-      --accent-tint: rgba(20, 184, 166, 0.12);
-      --accent-border: rgba(20, 184, 166, 0.30);
-      --status-pass: #34D399;
-      --status-pass-bg: rgba(16, 185, 129, 0.11);
-      --status-pass-border: rgba(16, 185, 129, 0.28);
-      --status-warn: #FBBF24;
-      --status-warn-bg: rgba(245, 158, 11, 0.11);
-      --status-warn-border: rgba(245, 158, 11, 0.28);
-      --status-fail: #F87171;
-      --status-fail-bg: rgba(239, 68, 68, 0.11);
-      --status-fail-border: rgba(239, 68, 68, 0.28);
-      --status-info: #38BDF8;
-      --status-info-bg: rgba(56, 189, 248, 0.11);
-      --chart-grid: rgba(255, 255, 255, 0.10);
-      --chart-axis: #8B93A1;
+      --bg-canvas: #0A0B0E;
+      --bg-panel: #101217;
+      --bg-surface: #161920;
+      --bg-surface-hover: #1E222B;
+      --bg-glass: rgba(10, 11, 14, 0.84);
+      --bg-stage: #06070A;
+      --hairline: rgba(244, 240, 230, 0.13);
+      --hairline-strong: rgba(244, 240, 230, 0.28);
+      --text-primary: #F4F0E6;
+      --text-secondary: #ACB1BC;
+      --text-muted: #868C99;
+      --accent: #3B82F6;
+      --accent-solid: #3B82F6;
+      --accent-hover: #60A5FA;
+      --accent-fg: #050A16;
+      --accent-tint: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(59, 130, 246, 0.36);
+      --copper: #D97706;
+      --copper-tint: rgba(217, 119, 6, 0.16);
+      --status-pass: #3B82F6;
+      --status-pass-bg: rgba(59, 130, 246, 0.13);
+      --status-pass-border: rgba(59, 130, 246, 0.32);
+      --status-warn: #D97706;
+      --status-warn-bg: rgba(217, 119, 6, 0.14);
+      --status-warn-border: rgba(217, 119, 6, 0.34);
+      --status-fail: #E2603C;
+      --status-fail-bg: rgba(226, 96, 60, 0.13);
+      --status-fail-border: rgba(226, 96, 60, 0.32);
+      --status-info: #3B82F6;
+      --status-info-bg: rgba(59, 130, 246, 0.13);
+      --chart-grid: rgba(244, 240, 230, 0.12);
+      --chart-axis: #868C99;
+      --bg: #0E1116;
+      --panel: #121720;
+      --surface: #171D27;
+      --surface-2: #1E2531;
+      --line: #222A36;
+      --line-strong: #343D4C;
+      --ink: #F4F0E6;
+      --ink-2: #CFCABF;
+      --muted: #969BA5;
+      --faint: #5E6675;
+      --accent-strong: #60A5FA;
+      --copper-strong: #E09A3C;
+      --fail: #D97706;
+      --slate: #969BA5;
+      --obsidian: #0A0B0E;
+      --cobalt: #3B82F6;
+      --reticle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11'%3E%3Cpath d='M5.5 0v11M0 5.5h11' stroke='%23F4F0E6' stroke-width='1'/%3E%3C/svg%3E");
+      color-scheme: dark;
+
     }
 
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --bg-canvas: #090B0E;
-        --bg-panel: #0F1217;
-        --bg-surface: #151921;
-        --bg-surface-hover: #1B202B;
-        --bg-glass: rgba(12, 15, 20, 0.74);
-        --bg-stage: #07090C;
-        --hairline: rgba(255, 255, 255, 0.08);
-        --hairline-strong: rgba(255, 255, 255, 0.16);
-        --text-primary: #F4F4F5;
-        --text-secondary: #A1A1AA;
-        --text-muted: #8B93A1;
-        --accent: #14B8A6;
-        --accent-solid: #14B8A6;
-        --accent-hover: #2DD4BF;
-        --accent-fg: #042F2E;
-        --accent-tint: rgba(20, 184, 166, 0.12);
-        --accent-border: rgba(20, 184, 166, 0.30);
-        --status-pass: #34D399;
-        --status-pass-bg: rgba(16, 185, 129, 0.11);
-        --status-pass-border: rgba(16, 185, 129, 0.28);
-        --status-warn: #FBBF24;
-        --status-warn-bg: rgba(245, 158, 11, 0.11);
-        --status-warn-border: rgba(245, 158, 11, 0.28);
-        --status-fail: #F87171;
-        --status-fail-bg: rgba(239, 68, 68, 0.11);
-        --status-fail-border: rgba(239, 68, 68, 0.28);
-        --status-info: #38BDF8;
-        --status-info-bg: rgba(56, 189, 248, 0.11);
-        --chart-grid: rgba(255, 255, 255, 0.10);
-        --chart-axis: #8B93A1;
+        --bg-canvas: #0A0B0E;
+        --bg-panel: #101217;
+        --bg-surface: #161920;
+        --bg-surface-hover: #1E222B;
+        --bg-glass: rgba(10, 11, 14, 0.84);
+        --bg-stage: #06070A;
+        --hairline: rgba(244, 240, 230, 0.13);
+        --hairline-strong: rgba(244, 240, 230, 0.28);
+        --text-primary: #F4F0E6;
+        --text-secondary: #ACB1BC;
+        --text-muted: #868C99;
+        --accent: #3B82F6;
+        --accent-solid: #3B82F6;
+        --accent-hover: #60A5FA;
+        --accent-fg: #050A16;
+        --accent-tint: rgba(59, 130, 246, 0.14);
+        --accent-border: rgba(59, 130, 246, 0.36);
+        --copper: #D97706;
+        --copper-tint: rgba(217, 119, 6, 0.16);
+        --status-pass: #3B82F6;
+        --status-pass-bg: rgba(59, 130, 246, 0.13);
+        --status-pass-border: rgba(59, 130, 246, 0.32);
+        --status-warn: #D97706;
+        --status-warn-bg: rgba(217, 119, 6, 0.14);
+        --status-warn-border: rgba(217, 119, 6, 0.34);
+        --status-fail: #E2603C;
+        --status-fail-bg: rgba(226, 96, 60, 0.13);
+        --status-fail-border: rgba(226, 96, 60, 0.32);
+        --status-info: #3B82F6;
+        --status-info-bg: rgba(59, 130, 246, 0.13);
+        --chart-grid: rgba(244, 240, 230, 0.12);
+        --chart-axis: #868C99;
+      --bg: #0E1116;
+      --panel: #121720;
+      --surface: #171D27;
+      --surface-2: #1E2531;
+      --line: #222A36;
+      --line-strong: #343D4C;
+      --ink: #F4F0E6;
+      --ink-2: #CFCABF;
+      --muted: #969BA5;
+      --faint: #5E6675;
+      --accent-strong: #60A5FA;
+      --copper-strong: #E09A3C;
+      --fail: #D97706;
+      --slate: #969BA5;
+      --obsidian: #0A0B0E;
+      --cobalt: #3B82F6;
+      --reticle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11'%3E%3Cpath d='M5.5 0v11M0 5.5h11' stroke='%23F4F0E6' stroke-width='1'/%3E%3C/svg%3E");
+      color-scheme: dark;
+
       }
     }
 
@@ -131,7 +195,7 @@
 
     html, body {
       max-width: 100%;
-      overflow-x: hidden;
+      overflow-x: clip;
       scrollbar-width: thin;
       scrollbar-color: var(--hairline-strong) transparent;
     }
@@ -140,10 +204,30 @@
       font-family: var(--font-sans);
       font-size: 14px;
       line-height: 1.5;
+      font-variation-settings: 'wdth' 100;
       background: var(--bg-canvas);
       color: var(--text-primary);
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Display type: Archivo set wide. Reading type: Source Serif. */
+    .display {
+      font-family: var(--font-sans);
+      font-variation-settings: 'wdth' 112;
+      font-weight: 650;
+      letter-spacing: -0.012em;
+      line-height: 1.04;
+      color: var(--text-primary);
+    }
+
+    .prose {
+      font-family: var(--font-sans);
+      font-size: 16.5px;
+      line-height: 1.62;
+      color: var(--text-secondary);
+      max-width: 62ch;
+      text-wrap: pretty;
     }
 
     ::selection {
@@ -207,7 +291,7 @@
     .brand-mark {
       width: 24px;
       height: 24px;
-      border-radius: 6px;
+      border-radius: var(--radius);
       background: var(--accent-tint);
       border: 1px solid var(--accent-border);
       color: var(--accent);
@@ -219,8 +303,9 @@
 
     .brand-title {
       font-size: 15px;
-      font-weight: 600;
-      letter-spacing: -0.025em;
+      font-weight: 700;
+      font-variation-settings: 'wdth' 110;
+      letter-spacing: 0;
       color: var(--text-primary);
       white-space: nowrap;
     }
@@ -254,7 +339,7 @@
       gap: 6px;
       height: 32px;
       padding: 0 12px;
-      border-radius: 7px;
+      border-radius: var(--radius);
       font-family: var(--font-sans);
       font-size: 12.5px;
       font-weight: 500;
@@ -356,7 +441,7 @@
       font-weight: 500;
       color: var(--text-secondary);
       padding: 4px 9px;
-      border-radius: 6px;
+      border-radius: var(--radius);
       background: var(--bg-surface);
       border: 1px solid var(--hairline);
       white-space: nowrap;
@@ -396,7 +481,7 @@
       gap: 5px;
       height: 30px;
       padding: 0 9px;
-      border-radius: 6px;
+      border-radius: var(--radius);
       border: 1px solid var(--hairline);
       background: transparent;
       font-family: var(--font-mono);
@@ -454,7 +539,7 @@
       backdrop-filter: blur(18px) saturate(160%);
       -webkit-backdrop-filter: blur(18px) saturate(160%);
       border: 1px solid var(--hairline-strong);
-      border-radius: 8px;
+      border-radius: var(--radius);
       color: var(--text-primary);
       font-family: var(--font-mono);
       font-size: 12px;
@@ -500,7 +585,7 @@
     .overlay-btn {
       height: 32px;
       padding: 0 12px;
-      border-radius: 7px;
+      border-radius: var(--radius);
       background: var(--bg-glass);
       backdrop-filter: blur(18px) saturate(160%);
       -webkit-backdrop-filter: blur(18px) saturate(160%);
@@ -552,8 +637,7 @@
     .toolbar-label {
       font-size: 12px;
       font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.01em;
       color: var(--text-muted);
       white-space: nowrap;
     }
@@ -563,7 +647,7 @@
       align-items: center;
       gap: 2px;
       padding: 3px;
-      border-radius: 8px;
+      border-radius: var(--radius);
       background: var(--bg-surface);
       border: 1px solid var(--hairline);
     }
@@ -571,7 +655,7 @@
     .toggle-btn {
       height: 28px;
       padding: 0 10px;
-      border-radius: 5px;
+      border-radius: var(--radius);
       border: none;
       background: transparent;
       font-family: var(--font-sans);
@@ -593,7 +677,7 @@
       background: var(--bg-panel);
       color: var(--text-primary);
       font-weight: 600;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+      
     }
 
     .viewport-color-legend {
@@ -607,8 +691,7 @@
 
     .legend-title {
       font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.01em;
       color: var(--text-muted);
       font-size: 12px;
     }
@@ -706,7 +789,7 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       padding: 3px;
-      border-radius: 9px;
+      border-radius: var(--radius);
       background: var(--bg-surface);
       border: 1px solid var(--hairline);
     }
@@ -717,10 +800,10 @@
       left: 3px;
       height: calc(100% - 6px);
       width: calc((100% - 6px) / 3);
-      border-radius: 6px;
+      border-radius: var(--radius);
       background: var(--bg-panel);
       border: 1px solid var(--hairline);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+      
       transition: transform var(--duration-normal) var(--ease-out);
       pointer-events: none;
       z-index: 1;
@@ -741,7 +824,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      border-radius: 6px;
+      border-radius: var(--radius);
       transition: color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
     }
 
@@ -793,9 +876,10 @@
     }
 
     .pane-title {
-      font-size: 15px;
-      font-weight: 600;
-      letter-spacing: -0.025em;
+      font-size: 16px;
+      font-weight: 650;
+      font-variation-settings: 'wdth' 110;
+      letter-spacing: -0.005em;
       color: var(--text-primary);
     }
 
@@ -865,7 +949,7 @@
 
     .verdict-note {
       padding: 13px 15px;
-      border-radius: 8px;
+      border-radius: var(--radius);
       background: var(--bg-surface);
       border: 1px solid var(--hairline);
       font-size: 12.5px;
@@ -890,7 +974,7 @@
       align-items: center;
       gap: 12px;
       padding: 12px 14px;
-      border-radius: 8px;
+      border-radius: var(--radius);
       background: var(--bg-surface);
       border: 1px solid var(--hairline);
     }
@@ -983,7 +1067,7 @@
       padding: 12px 14px;
       background: var(--bg-surface);
       border: 1px solid var(--hairline);
-      border-radius: 8px;
+      border-radius: var(--radius);
     }
 
     .active-seq-code {
@@ -1008,7 +1092,7 @@
       font-weight: 500;
       padding: 6px 12px;
       min-height: 32px;
-      border-radius: 6px;
+      border-radius: var(--radius);
       border: 1px solid var(--hairline);
       background: var(--bg-surface);
       color: var(--text-secondary);
@@ -1039,7 +1123,7 @@
     .audit-card {
       background: var(--bg-surface);
       border: 1px solid var(--hairline);
-      border-radius: 8px;
+      border-radius: var(--radius);
       padding: 10px 12px;
       display: flex;
       flex-direction: column;
@@ -1075,9 +1159,10 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      max-width: 65ch;
-      font-size: 13.5px;
-      line-height: 1.65;
+      max-width: 62ch;
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      line-height: 1.66;
       color: var(--text-secondary);
     }
 
@@ -1128,9 +1213,10 @@
     }
 
     .sandbox-title {
-      font-size: 17px;
-      font-weight: 600;
-      letter-spacing: -0.025em;
+      font-size: 21px;
+      font-weight: 650;
+      font-variation-settings: 'wdth' 112;
+      letter-spacing: -0.008em;
       color: var(--text-primary);
     }
 
@@ -1169,7 +1255,7 @@
       padding: 9px 13px;
       min-height: 42px;
       border: 1px solid var(--hairline-strong);
-      border-radius: 8px;
+      border-radius: var(--radius);
       letter-spacing: 0.12em;
       text-transform: uppercase;
       color: var(--text-primary);
@@ -1196,7 +1282,7 @@
       padding: 10px 12px;
       background: var(--bg-surface);
       border: 1px solid var(--hairline);
-      border-radius: 8px;
+      border-radius: var(--radius);
       min-height: 56px;
       align-items: center;
     }
@@ -1207,7 +1293,7 @@
       align-items: center;
       justify-content: center;
       padding: 5px 9px;
-      border-radius: 6px;
+      border-radius: var(--radius);
       border: 1px solid var(--hairline);
       background: var(--bg-panel);
       min-width: 60px;
@@ -1228,7 +1314,6 @@
       font-weight: 600;
       line-height: 1.2;
       margin-top: 2px;
-      text-transform: uppercase;
       letter-spacing: 0.02em;
     }
 
@@ -1286,7 +1371,7 @@
 
     .vault-match-box {
       padding: 14px 16px;
-      border-radius: 8px;
+      border-radius: var(--radius);
       background: var(--bg-surface);
       border: 1px solid var(--hairline);
     }
@@ -1297,7 +1382,7 @@
       gap: 1px;
       background: var(--hairline);
       border: 1px solid var(--hairline);
-      border-radius: 7px;
+      border-radius: var(--radius);
       overflow: hidden;
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
@@ -1586,7 +1671,7 @@
       display: inline-grid;
       grid-template-columns: repeat(2, auto);
       padding: 3px;
-      border-radius: 8px;
+      border-radius: var(--radius);
       background: var(--bg-surface);
       border: 1px solid var(--hairline);
       gap: 2px;
@@ -1600,7 +1685,7 @@
       height: 28px;
       padding: 0 12px;
       border: none;
-      border-radius: 6px;
+      border-radius: var(--radius);
       background: transparent;
       color: var(--text-secondary);
       font-family: var(--font-sans);
@@ -1615,7 +1700,7 @@
       background: var(--bg-panel);
       color: var(--text-primary);
       font-weight: 600;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+      
     }
 
     /* Overview Mode Layout Adjustments */
@@ -1689,20 +1774,22 @@
     }
 
     .story-heading {
-      font-size: 19px;
-      font-weight: 600;
-      line-height: 1.3;
-      letter-spacing: -0.015em;
+      font-size: 17px;
+      font-weight: 680;
+      font-variation-settings: 'wdth' 112;
+      line-height: 1.22;
+      letter-spacing: -0.005em;
       color: var(--text-primary);
       margin-bottom: 6px;
       text-wrap: balance;
     }
 
     .story-copy {
-      font-size: 14.5px;
-      line-height: 1.55;
+      font-family: var(--font-serif);
+      font-size: 16px;
+      line-height: 1.6;
       color: var(--text-secondary);
-      max-width: 64ch;
+      max-width: 60ch;
       text-wrap: pretty;
     }
 
@@ -1728,7 +1815,7 @@
       gap: 6px;
       min-height: 38px;
       padding: 8px 15px;
-      border-radius: 7px;
+      border-radius: var(--radius);
       border: 1px solid var(--accent-solid);
       background: var(--accent-solid);
       color: var(--accent-fg);
@@ -1754,7 +1841,7 @@
       gap: 6px;
       min-height: 38px;
       padding: 8px 14px;
-      border-radius: 7px;
+      border-radius: var(--radius);
       border: 1px solid var(--hairline-strong);
       background: var(--bg-surface);
       color: var(--text-primary);
@@ -1798,18 +1885,20 @@
     }
 
     .ov-section-h2 {
-      font-size: clamp(22px, 2vw, 27px);
-      font-weight: 700;
-      line-height: 1.25;
-      letter-spacing: -0.022em;
+      font-size: clamp(26px, 2.4vw, 34px);
+      font-weight: 650;
+      font-variation-settings: 'wdth' 114;
+      line-height: 1.08;
+      letter-spacing: -0.012em;
       color: var(--text-primary);
       margin-bottom: 8px;
       text-wrap: balance;
     }
 
     .ov-section-lead {
-      font-size: 15px;
-      line-height: 1.55;
+      font-family: var(--font-sans);
+      font-size: 17px;
+      line-height: 1.6;
       color: var(--text-secondary);
       max-width: 68ch;
       margin-bottom: 24px;
@@ -1822,7 +1911,7 @@
       gap: 1px;
       background: var(--hairline);
       border: 1px solid var(--hairline);
-      border-radius: 10px;
+      border-radius: var(--radius);
       overflow: hidden;
     }
 
@@ -1856,10 +1945,11 @@
     }
 
     .sanity-title {
-      font-size: 19px;
-      font-weight: 600;
-      line-height: 1.28;
-      letter-spacing: -0.015em;
+      font-size: 20px;
+      font-weight: 650;
+      font-variation-settings: 'wdth' 112;
+      line-height: 1.2;
+      letter-spacing: -0.008em;
       color: var(--text-primary);
       text-wrap: balance;
     }
@@ -1868,7 +1958,7 @@
       display: inline-flex;
       align-items: center;
       padding: 3px 9px;
-      border-radius: 6px;
+      border-radius: var(--radius);
       font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 600;
@@ -1888,8 +1978,9 @@
     }
 
     .sanity-desc {
-      font-size: 14.5px;
-      line-height: 1.55;
+      font-family: var(--font-sans);
+      font-size: 15.5px;
+      line-height: 1.6;
       color: var(--text-secondary);
       text-wrap: pretty;
       max-width: 62ch;
@@ -1945,7 +2036,7 @@
     .ov-inline-action {
       align-self: flex-start;
       padding: 6px 12px;
-      border-radius: 6px;
+      border-radius: var(--radius);
       border: 1px solid var(--hairline-strong);
       background: var(--bg-surface);
       color: var(--text-primary);
@@ -1973,8 +2064,9 @@
     }
 
     .takeaway-prose p {
-      font-size: 15px;
-      line-height: 1.6;
+      font-family: var(--font-sans);
+      font-size: 17px;
+      line-height: 1.62;
       color: var(--text-secondary);
       margin-bottom: 14px;
       max-width: 65ch;
@@ -2006,8 +2098,9 @@
     }
 
     .proof-fact-text {
-      font-size: 14.5px;
-      line-height: 1.45;
+      font-family: var(--font-sans);
+      font-size: 15.5px;
+      line-height: 1.5;
       color: var(--text-secondary);
     }
 
@@ -2096,6 +2189,313 @@
         scroll-behavior: auto !important;
       }
     }
+
+    /* ===== Castrellon Lab system: hairline instrument grid, editorial type ===== */
+    body { font-size: 15px; line-height: 1.55; background: var(--bg); color: var(--ink); }
+    main { width: 100%; max-width: 1480px; margin: 0 auto; padding: 0 24px; }
+    .mono, .tabular, code { font-variant-numeric: tabular-nums; }
+
+    .topbar { background: color-mix(in srgb, var(--bg) 90%, transparent); border-bottom: 1px solid var(--line-strong); height: 60px; }
+    .brand-mark { border-radius: 0; background: var(--obsidian); border-color: var(--obsidian); color: var(--cobalt); }
+    .brand-title { font-weight: 600; font-size: 14px; letter-spacing: 0; }
+    .brand-title .lab { font-family: var(--font-serif); font-size: 19px; font-weight: 400; margin-right: 6px; }
+    .brand-byline { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+
+    /* Hero at 0px: finding on the left, live crystal pocket on the right */
+    .hero { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 15fr); min-height: calc(100vh - 60px); margin: 0 -24px; border-bottom: 1px solid var(--line-strong); }
+    .hero-copy { padding: 48px 40px 40px 24px; display: flex; flex-direction: column; justify-content: center; border-right: 1px solid var(--line-strong); min-width: 0; }
+    .kicker { font-size: 14px; color: var(--muted); margin-bottom: 18px; max-width: 46ch; }
+    .hero h1 { font-family: var(--font-serif); font-weight: 400; font-size: clamp(38px, 4.3vw, 68px); line-height: 0.98; letter-spacing: -0.015em; margin: 0 0 22px; max-width: 15ch; text-wrap: balance; color: var(--ink); }
+    .hero .lede { font-size: 15px; line-height: 1.6; color: var(--ink-2); max-width: 54ch; }
+    .figures { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr); margin: 30px 0 28px; border-top: 1px solid var(--ink); }
+    .figures > div { padding: 14px 16px 0 0; }
+    .figures > div + div { padding-left: 16px; border-left: 1px solid var(--line); }
+    .figures dt { font-family: var(--font-mono); font-size: clamp(22px, 1.9vw, 30px); font-weight: 500; letter-spacing: -0.03em; line-height: 1; color: var(--ink); white-space: nowrap; }
+    .figures dt small { color: var(--faint); font-size: 0.6em; }
+    .figures dd { font-size: 12.5px; line-height: 1.4; color: var(--muted); margin-top: 8px; }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border: 1px solid var(--ink); background: transparent; color: var(--ink); font: 600 13.5px var(--font-sans); text-decoration: none; cursor: pointer; }
+    .btn.primary { background: var(--ink); color: var(--bg); }
+    .btn:hover { background: var(--surface); }
+    .btn.primary:hover { background: var(--ink-2); }
+
+    .hero-stage { position: relative; margin: 0; background: var(--obsidian); display: flex; flex-direction: column; justify-content: space-between; min-width: 0; overflow: hidden;
+      --reticle-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11'%3E%3Cpath d='M5.5 0v11M0 5.5h11' stroke='%233B82F6' stroke-width='1'/%3E%3C/svg%3E");
+      background-image: repeating-linear-gradient(90deg, #171C27 0 1px, transparent 1px 10px), repeating-linear-gradient(0deg, #171C27 0 1px, transparent 1px 10px), repeating-linear-gradient(90deg, #27303F 0 1px, transparent 1px 50px);
+      background-size: 100% 7px, 7px 100%, 100% 12px; background-repeat: no-repeat; background-position: 0 0, 0 0, 0 0; }
+    .hero-stage::before { content: ""; position: absolute; inset: 16px; pointer-events: none; z-index: 5;
+      background: var(--reticle-dark) top left / 11px no-repeat, var(--reticle-dark) top right / 11px no-repeat, var(--reticle-dark) bottom left / 11px no-repeat, var(--reticle-dark) bottom right / 11px no-repeat; }
+    .hero-stage .stage-cap { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: space-between; padding: 30px 0 14px; margin: 0 40px; color: #CFCABF; font-size: 13px; border-bottom: 1px solid #1B2231; }
+    .hero-stage .stage-title { font-family: var(--font-serif); font-weight: 400; font-size: 21px; color: #F4F0E6; white-space: normal; }
+    .hero-stage .stage-caption { color: #969BA5; font-size: 12.5px; }
+    .hero-stage .status-readout { background: transparent; border-color: #2B3547; color: #CFCABF; }
+    .stage-view { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; padding: 10px 24px 6px; }
+    .hero-stage .leads-bar { background: transparent; border-bottom: 1px solid #1B2231; padding: 8px 0 10px; }
+    .hero-stage .lead-chip { border-color: #2B3547; color: #ACB1BC; }
+    .hero-stage .lead-chip.active { background: rgba(59, 130, 246, 0.14); border-color: #3B82F6; color: #F4F0E6; }
+    .hero-stage .lead-chip.active .chip-code-sub, .hero-stage .lead-chip.active .lead-chip-energy { color: #7FB0FA; }
+    .hero-stage .molecular-stage-container { flex: 1 1 auto; min-height: 420px; background: transparent; }
+    .hero-stage .glass-pill, .hero-stage .overlay-btn { background: rgba(10, 11, 14, 0.72); border-color: #2B3547; color: #F4F0E6; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .hero-stage .overlay-btn:hover { background: #151B26; color: #7FB0FA; }
+    .stage-legend { margin: 0 40px; padding: 14px 0 30px; border-top: 1px solid #1B2231; display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; color: #969BA5; }
+    .stage-legend .overview-stage-guide, .stage-legend .viewport-color-legend, .stage-legend .legend-item { color: #ACB1BC; }
+    .stage-legend .toggle-row { background: transparent; border-color: #2B3547; }
+    .stage-legend .toggle-btn { color: #969BA5; }
+    .stage-legend .toggle-btn.active { background: #151B26; color: #F4F0E6; box-shadow: inset 0 -2px 0 var(--cobalt); }
+    .stage-legend .toolbar-label { color: #868C99; }
+
+    /* Verdict ledger: a hairline table, not cards */
+    .ledger-wrap { margin: 0 -24px; border-bottom: 1px solid var(--line-strong); background: var(--bg); }
+    .ledger { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .lrow { padding: 20px 24px 22px; border-right: 1px solid var(--line); }
+    .lrow:last-child { border-right: 0; }
+    .lrow dt { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .lrow dd { font-size: 14px; color: var(--ink-2); line-height: 1.5; }
+    .lrow dd strong { font-family: var(--font-serif); font-size: 26px; font-weight: 400; color: var(--ink); display: block; line-height: 1.1; margin-bottom: 4px; }
+    .lrow.fail dd strong { color: var(--fail); }
+    .lrow .sub { display: block; font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .mk { width: 12px; height: 12px; flex: none; display: inline-block; position: relative; }
+    .lrow.ok .mk { background: var(--ink); }
+    .lrow.mixed .mk { border: 1.5px dashed var(--slate); border-radius: 50%; }
+    .lrow.fail .mk { border: 1.5px solid var(--fail); border-radius: 50%; }
+    .lrow.fail .mk::before, .lrow.fail .mk::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 1.5px; background: var(--fail); transform: translate(-50%, -50%) rotate(45deg); }
+    .lrow.fail .mk::after { transform: translate(-50%, -50%) rotate(-45deg); }
+
+    .metrics-wrap { margin: 0 -24px; border-bottom: 1px solid var(--line-strong); }
+    .metrics-wrap .metrics-summary-grid { border-top: 0; }
+
+    /* Below-hero bands */
+    .story-band { padding: 56px 0 8px; }
+    .story-inner { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--ink); }
+    .story-band .story-block { padding: 22px 24px 28px 0; border-top: 0; }
+    .story-band .story-block + .story-block { padding-left: 24px; border-left: 1px solid var(--line); }
+    .story-heading { font-family: var(--font-serif); font-weight: 400; font-size: 24px; line-height: 1.12; letter-spacing: -0.005em; color: var(--ink); margin-bottom: 10px; font-variation-settings: normal; }
+    .story-copy { font-family: var(--font-sans); font-size: 14.5px; line-height: 1.6; color: var(--ink-2); max-width: 46ch; }
+
+    .inspector-rail { display: block; border-left: 0; border-top: 0; background: transparent; padding: 32px 0 8px; overflow: visible; }
+    .inspector-rail .segmented-wrap { padding: 0 0 14px; background: transparent; border-bottom: 1px solid var(--ink); }
+    .inspector-rail .tab-nav { max-width: 460px; }
+    .inspector-rail .rail-scroll-body { padding: 22px 0 8px; overflow: visible; }
+    .inspector-rail .tab-pane { display: none; }
+    .inspector-rail .tab-pane.active { display: flex; }
+
+    .sandbox-section { background: transparent; border-bottom: 0; border-top: 1px solid var(--ink); margin-top: 40px; padding: 28px 0 36px; }
+    footer { border-top: 1px solid var(--line-strong); max-width: none; margin: 0 -24px; padding: 20px 24px 30px; }
+
+    /* Panels and figures carry registration reticles; nothing else does. */
+    .panel-reticle { position: relative; }
+    .panel-reticle::before { content: ""; position: absolute; inset: -6px; pointer-events: none; opacity: 0.5;
+      background: var(--reticle) top left / 11px no-repeat, var(--reticle) top right / 11px no-repeat, var(--reticle) bottom left / 11px no-repeat, var(--reticle) bottom right / 11px no-repeat; }
+
+    @media (max-width: 1180px) {
+      .ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lrow:nth-child(2) { border-right: 0; }
+      .lrow:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .story-inner { grid-template-columns: 1fr; }
+      .story-band .story-block + .story-block { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); padding-top: 22px; }
+    }
+    @media (max-width: 960px) {
+      main { padding: 0 16px; }
+      .hero { grid-template-columns: 1fr; min-height: 0; margin: 0 -16px; }
+      .hero-copy { padding: 28px 16px 30px; border-right: 0; border-bottom: 1px solid var(--line-strong); }
+      .hero-stage { order: -1; }
+      .hero-stage .stage-cap { margin: 0 16px; padding: 16px 0 10px; }
+      .stage-view { padding: 8px 16px 4px; }
+      .stage-legend { margin: 0 16px; padding: 12px 0 18px; }
+      .hero-stage .molecular-stage-container { min-height: 300px; }
+      .ledger-wrap, .metrics-wrap, footer { margin: 0 -16px; }
+      footer { padding: 18px 16px 26px; }
+    }
+    @media (max-width: 620px) {
+      .hero h1 { font-size: 40px; }
+      .figures { grid-template-columns: 1fr; }
+      .figures > div { padding: 12px 0; display: grid; grid-template-columns: 6.5em 1fr; gap: 12px; align-items: baseline; }
+      .figures > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+      .figures dd { margin-top: 0; }
+      .figures dt { font-size: 24px; }
+      .ledger { grid-template-columns: 1fr; }
+      .lrow { border-right: 0; border-bottom: 1px solid var(--line); padding: 16px; }
+      .lrow:nth-child(2) { border-right: 0; }
+    }
+
+    /* ===== Castrellon Lab: editorial headings and hairline panels below the hero ===== */
+    .ov-section-h2, .sanity-title, .sandbox-title, .pane-title, .context-h3, .chart-title, .stage-title {
+      font-family: var(--font-serif); font-weight: 400; font-variation-settings: normal; letter-spacing: -0.005em; }
+    .ov-section-h2 { font-size: clamp(30px, 3vw, 42px); line-height: 1.02; margin-bottom: 10px; }
+    .sanity-title { font-size: 25px; line-height: 1.1; }
+    .sandbox-title { font-size: 26px; }
+    .pane-title { font-size: 22px; line-height: 1.15; }
+    .context-h3 { font-size: 19px; }
+    .ov-section-lead, .sanity-desc, .takeaway-prose p, .story-copy, .proof-fact-text { font-family: var(--font-sans); }
+    .ov-section-lead { font-size: 15px; max-width: 58ch; margin-bottom: 28px; }
+    .sanity-desc { font-size: 14px; line-height: 1.55; }
+    .takeaway-prose p { font-size: 15px; line-height: 1.6; }
+
+    .overview-lower { background: transparent; }
+    .overview-lower-inner { max-width: none; padding: 56px 0 8px; }
+    .overview-lower .ov-section-h2 { padding-top: 20px; border-top: 1px solid var(--ink); }
+
+    /* Four controls as one hairline instrument table */
+    .sanity-grid { border: 0; border-top: 1px solid var(--ink); border-radius: 0; background: transparent; gap: 0; overflow: visible; }
+    .sanity-cell { background: transparent; padding: 24px 24px 26px 0; border-bottom: 1px solid var(--line); }
+    .sanity-cell:nth-child(2n) { padding-left: 24px; border-left: 1px solid var(--line); }
+    .sanity-cell:nth-last-child(-n+2) { border-bottom: 0; }
+    .sanity-title-row svg { color: var(--muted); }
+    .sanity-badge { border-radius: 0; background: transparent; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.01em; }
+    .sanity-badge.fail { border: 1px solid var(--fail); color: var(--fail); }
+    .sanity-badge.warn { border: 1px solid var(--copper-strong); color: var(--copper-strong); }
+    .meter-track { height: 6px; border-radius: 0; background: var(--surface); }
+    .meter-fill { border-radius: 0; }
+    .meter-fill.pass { background: var(--accent-strong); }
+    .meter-fill.fail { background: var(--fail); }
+    .meter-fill.warn { background: var(--copper-strong); }
+    .meter-label-row { font-size: 12.5px; }
+    .ov-inline-action, .preset-btn, .chrome-btn, .overlay-btn, .toggle-row, .toggle-btn, .lead-chip,
+    .mode-switch, .mode-switch-btn, .seq-input, .audit-card, .vault-stats-grid, .vault-match-box,
+    .scrubber-controls, .verdict-note, .sandbox-residue-strip, .res-chip, .status-readout, .glass-pill,
+    .active-seq-banner, .tab-nav, .tab-indicator, .sanity-badge, .ov-btn-primary, .ov-btn-secondary { border-radius: 0; }
+    .ov-btn-primary { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
+    .ov-btn-primary:hover { background: var(--ink-2); border-color: var(--ink-2); }
+    .ov-btn-secondary { background: transparent; border-color: var(--ink); color: var(--ink); }
+    .ov-text-link { color: var(--accent); }
+    .mode-switch-btn.active { background: var(--panel); box-shadow: inset 0 -2px 0 var(--accent); }
+
+    .takeaway-band { margin-top: 52px; padding-top: 36px; border-top: 1px solid var(--ink); }
+    .proof-fact-num { font-family: var(--font-serif); font-size: 30px; font-weight: 400; color: var(--ink); letter-spacing: -0.01em; }
+    .proof-facts-list { border-top: 0; }
+
+    .sandbox-inner { max-width: none; }
+    .metric-cell-val.teal, .metric-cell-val.blue { color: var(--accent); }
+    .metric-cell-val.emerald { color: var(--ink); }
+    .metric-cell-val.amber { color: var(--copper-strong); }
+    .status-tag.warn { color: var(--copper-strong); }
+    .status-tag.fail { color: var(--fail); }
+    .chart-sub { color: var(--accent); }
+
+    @media (max-width: 900px) {
+      .sanity-cell, .sanity-cell:nth-child(2n) { padding: 20px 0 22px; border-left: 0; }
+      .sanity-cell:nth-last-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .sanity-cell:last-child { border-bottom: 0; }
+      .overview-lower-inner { padding: 36px 0 8px; }
+      .sandbox-section { padding: 24px 0 28px; }
+    }
+
+    @media (max-width: 900px) {
+      .topbar { position: static; }
+      .hero-stage .leads-bar { -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent); mask-image: linear-gradient(90deg, #000 90%, transparent); }
+      .hero h1 { font-size: 38px; }
+      .story-band { padding: 36px 0 0; }
+    }
+    .hero-stage .leads-bar { flex-wrap: nowrap; }
+    body[data-mode="overview"] .hero-stage .leads-bar { flex-wrap: wrap; }
+
+    @media (max-width: 900px) {
+      .brand-byline, .brand-divider { display: none; }
+      body[data-mode="overview"] .hero-stage .leads-bar { flex-wrap: nowrap; overflow-x: auto; }
+      .hero-stage .stage-cap { gap: 6px 12px; }
+      .hero-stage .stage-title { font-size: 18px; }
+      .hero-stage .molecular-stage-container { min-height: 300px; height: 300px; flex: 0 0 300px; }
+    }
+
+    @media (max-width: 900px) {
+      .topbar { height: auto; min-height: 60px; flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
+      .mode-switch { order: 3; width: 100%; grid-template-columns: 1fr 1fr; }
+    }
+
+    .stage-scan { position: absolute; top: 0; left: -40vw; width: 120px; height: 100%; pointer-events: none; z-index: 2;
+      background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.10), rgba(59, 130, 246, 0.22), transparent); }
+    .ledger-rule { position: absolute; left: 0; top: -1px; height: 2px; width: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left center; pointer-events: none; }
+    .ledger-wrap { position: relative; }
+    @media (prefers-reduced-motion: reduce) { .stage-scan, .ledger-rule { display: none; } }
+
+    .stage-readout { margin: 0 40px; padding: 12px 0 0; display: flex; flex-direction: column; gap: 7px; }
+    .sr-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .sr-seq { font-family: var(--font-mono); font-size: 15px; font-weight: 600; letter-spacing: 0.09em; color: #F4F0E6; }
+    .sr-verdict { font-size: 13px; color: #ACB1BC; }
+    .sr-figs { display: flex; gap: 26px; flex-wrap: wrap; }
+    .sr-figs span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .sr-figs i { font-style: normal; font-size: 12px; color: #969BA5; }
+    .sr-figs b { font-family: var(--font-mono); font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums; color: #7FB0FA; }
+    .stage-readout.is-fail .sr-figs b { color: #E09A3C; }
+    @media (max-width: 960px) { .stage-readout { margin: 0 16px; } .sr-figs { gap: 16px; } }
+
+    .rc { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border: 1px solid #2B3547; font-size: 12px; color: #ACB1BC; }
+    .rv { font-size: 13px; }
+    .rv.no { color: #E09A3C; }
+    .rv.ok { color: #7FB0FA; }
+    .rl { margin-left: auto; height: 26px; padding: 0 10px; border: 1px solid #2B3547; background: transparent; color: #7FB0FA; font: 600 12.5px var(--font-sans); cursor: pointer; }
+    .rl:hover { background: #151B26; }
+    @media (max-width: 620px) { .rl { margin-left: 0; } }
+
+    /* ===== Pinned instrument: the stage holds the top of the screen while the
+       reading column scrolls past it, and the pocket turns with the scroll. ===== */
+    .hero { grid-template-rows: auto; align-items: start; }
+    .hero-stage { grid-column: 2; grid-row: 1 / -1; position: sticky; top: 60px; align-self: start; height: calc(100vh - 60px); }
+    .hero .ledger-wrap { grid-column: 1; margin: 0; border-top: 1px solid var(--line-strong); }
+    .hero .ledger { grid-template-columns: 1fr; }
+    .hero .lrow { border-right: 0; border-bottom: 1px solid var(--line); padding: 18px 24px 20px; }
+    .hero .lrow:last-child { border-bottom: 0; }
+    .hero .metrics-wrap { grid-column: 1; margin: 0; }
+    .hero .metrics-summary-grid { grid-template-columns: repeat(2, 1fr); }
+
+    .dock-btn[aria-pressed="false"] { color: #969BA5; }
+    .dock-btn[aria-pressed="true"] { color: #7FB0FA; border-color: #2F4A75; }
+
+    @media (max-width: 1180px) {
+      .hero .lrow:nth-child(2) { border-right: 0; }
+      .hero .lrow:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+    }
+    @media (max-width: 960px) {
+      .hero-stage { grid-column: 1; grid-row: auto; position: sticky; top: 0; height: 62vh; z-index: 30; }
+      .hero .ledger-wrap, .hero .metrics-wrap { grid-column: 1; margin: 0 -16px; }
+      .hero-stage .molecular-stage-container { min-height: 0; height: auto; flex: 1 1 auto; }
+      .hero-stage .stage-cap { padding: 12px 0 8px; }
+      .stage-readout { padding: 8px 0 0; }
+      .stage-readout .sr-figs { gap: 14px; }
+    }
+    @media (max-width: 960px) and (max-height: 700px) {
+      .hero-stage { height: 70vh; }
+    }
+
+    @media (min-width: 961px) {
+      .hero-copy { grid-column: 1; grid-row: 1; }
+    }
+    @media (max-width: 960px) {
+      .hero-copy { grid-column: 1; grid-row: auto; }
+      .hero { grid-template-columns: 1fr; }
+    }
+
+    /* The stage docks to a compact band once the hero scrolls past, so the pocket
+       stays on screen for the whole page. The band reserves its own space. */
+    #dock-sentinel { height: 1px; margin: 0; }
+    [hidden] { display: none !important; }
+    body.stage-docked .hero-stage {
+      position: fixed; top: 60px; left: 0; right: 0; width: 100%;
+      height: var(--dock-h); z-index: 35; border-bottom: 1px solid var(--line-strong); }
+    body.stage-docked .after-hero { padding-top: var(--dock-h); }
+    body.stage-docked .hero-stage .stage-cap { padding: 10px 0 8px; }
+    body.stage-docked .hero-stage .leads-bar { padding: 6px 0 8px; flex-wrap: nowrap; overflow-x: auto; }
+    body.stage-docked .stage-readout { padding: 8px 0 10px; }
+    body.stage-docked .hero-stage .stage-legend,
+    body.stage-docked .hero-stage .stage-overlay-badge,
+    body.stage-docked .hero-stage .stage-atom-readout { display: none; }
+    body.stage-docked .hero-stage .molecular-stage-container { min-height: 150px; }
+    body.stage-docked .hero-stage .molecular-stage-container { min-height: 0; }
+    body.stage-docked .hero-stage .stage-controls-overlay { bottom: 8px; }
+    :root { --dock-h: 34vh; }
+    @media (max-width: 960px) {
+      :root { --dock-h: 46vh; }
+      body.stage-docked .hero-stage { top: 0; }
+      body.stage-docked .hero-stage .stage-cap { display: none; }
+      body.stage-docked .hero-stage .molecular-stage-container { min-height: 120px; height: auto; flex: 1 1 auto; }
+      body.stage-docked .stage-readout { padding: 8px 0 14px; gap: 5px; }
+      body.stage-docked .sr-figs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 16px; scrollbar-width: none; }
+      body.stage-docked .sr-figs span { flex: 0 0 auto; }
+      body.stage-docked .sr-figs::-webkit-scrollbar { display: none; }
+      body.stage-docked .sr-figs b { font-size: 12.5px; }
+      body.stage-docked .sr-verdict { font-size: 12.5px; }
+      body.stage-docked .rl { height: 24px; font-size: 12px; }
+    }
   </style>
 </head>
 <body data-mode="overview">
@@ -2108,10 +2508,9 @@
           <circle cx="12" cy="12" r="3"></circle>
         </svg>
       </span>
-      <span class="brand-title">DrNemo</span>
+      <span class="brand-title"><span class="lab">Castrellon Lab</span>Caries Foundry</span>
       <span class="brand-divider" aria-hidden="true"></span>
-      <span class="brand-subtitle overview-mode-only">Dental Biofilm Drug Discovery &amp; Bias Audit</span>
-      <span class="brand-subtitle tech-mode-only">S. mutans GTF-SI (3AIC) vs Salivary Amylase (1SMD) Falsification Studio</span>
+      <span class="brand-byline">Roi Castrellon, DDS. Computational caries pharmacology</span>
     </div>
 
     <div class="mode-switch" id="studio-mode-switch" role="tablist" aria-label="Audience mode">
@@ -2139,161 +2538,211 @@
   </header>
 
   <main>
-    <div class="instrument-grid">
-      <section class="stage-pane" id="stage-card" aria-label="3D Molecular Viewport">
-        <div class="stage-topbar">
-          <div class="stage-heading-group overview-mode-only">
-            <h2 class="stage-title">3D Enzyme Pocket + Candidate Peptide</h2>
-            <span class="stage-caption">Bacterial sugar-glue enzyme wrapped around a ring peptide</span>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="kicker">Caries Foundry, an in silico falsification study of a cyclic peptide against <i>Streptococcus mutans</i> GTF-SI</p>
+        <h1 id="hero-title">My best anti-cavity molecule lost to its own shuffled letters.</h1>
+        <p class="lede">
+          A Python pipeline designed and docked 260 ring-shaped peptides against the enzyme that glues plaque onto enamel. The leading design scored -8.19 kcal/mol. Scrambling its nine amino acids at random, 39 times, produced 23 sequences that matched or beat it (p = 0.600). The molecule is not the result on this page. The controls that caught it are.
+        </p>
+        <dl class="figures">
+          <div>
+            <dt>260</dt>
+            <dd>peptides docked against the plaque enzyme 3AIC and the human saliva control 1SMD</dd>
           </div>
-          <div class="stage-heading-group tech-mode-only">
-            <h2 class="stage-title">3AIC Catalytic Pocket</h2>
-            <span class="stage-caption">Chain A: GTF-SI Triad (Asp477, Glu515, Asp588) | Chain B: Cyclic Peptide</span>
+          <div>
+            <dt>23 <small>of 39</small></dt>
+            <dd>random scrambles of the lead sequence that matched or beat it</dd>
           </div>
-          <div class="status-readout" id="active-lead-badge">
-            <span class="status-dot warn" id="active-lead-dot"></span>
-            <span id="active-lead-text">Reference Design · CAHWRPWHC</span>
+          <div>
+            <dt>4.51 &#8491;</dt>
+            <dd>redocking error on a known crystal ligand, against a 2.0 &#8491; standard</dd>
           </div>
+        </dl>
+        <div class="hero-actions">
+          <button type="button" class="btn primary overview-mode-only" id="btn-open-technical-cta" onclick="setAppMode('technical')">Open the technical studio</button>
+          <button type="button" class="btn primary tech-mode-only" onclick="setAppMode('overview')">Back to the plain-English read</button>
+          <button type="button" class="btn" id="btn-jump-random-shuffle" onclick="loadLead(4)">Show the shuffle that won</button>
+          <a class="btn" href="https://github.com/DrCiroSmith/DrNemo-Caries-Foundry/blob/main/paper/negative_result_GTF-SI.md" target="_blank" rel="noopener">Negative-result paper</a>
         </div>
+      </div>
 
-        <div class="leads-bar" role="listbox" aria-label="Docked peptide candidates">
-          <button type="button" class="lead-chip" onclick="loadLead(0)">
-            <span class="status-dot pass"></span>
-            <span class="overview-mode-only">Top Scorer <span class="chip-code-sub">CHPWPHWAC</span></span>
-            <span class="tech-mode-only">CHPWPHWAC <span class="lead-chip-energy">-9.05 kcal</span></span>
-          </button>
-          <button type="button" class="lead-chip active" onclick="loadLead(1)">
-            <span class="status-dot"></span>
-            <span class="overview-mode-only">Reference Design <span class="chip-code-sub">CAHWRPWHC</span></span>
-            <span class="tech-mode-only">CAHWRPWHC <span class="lead-chip-energy">-8.19 kcal</span></span>
-          </button>
-          <button type="button" class="lead-chip" onclick="loadLead(2)">
-            <span class="status-dot fail"></span>
-            <span class="overview-mode-only">Failed Saliva Test <span class="chip-code-sub">CPHWRPWHC</span></span>
-            <span class="tech-mode-only">CPHWRPWHC <span class="lead-chip-energy">-8.06 kcal</span></span>
-          </button>
-          <button type="button" class="lead-chip" onclick="loadLead(3)">
-            <span class="status-dot fail"></span>
-            <span class="overview-mode-only">Fragile Variant <span class="chip-code-sub">CPHWRAWHC</span></span>
-            <span class="tech-mode-only">CPHWRAWHC <span class="lead-chip-energy">-8.89 · P6A Fail</span></span>
-          </button>
-          <button type="button" class="lead-chip" onclick="loadLead(4)">
-            <span class="status-dot fail"></span>
-            <span class="overview-mode-only">Random Shuffle That Beat My Lead <span class="chip-code-sub">CWPHWRPHC</span></span>
-            <span class="tech-mode-only">CWPHWRPHC <span class="lead-chip-energy">-9.38 · Null #1</span></span>
-          </button>
-        </div>
+      <figure class="hero-stage" aria-label="Live 3D view of the enzyme pocket and the docked peptide">
+        <div class="stage-cap">
+            <div class="stage-heading-group overview-mode-only">
+              <h2 class="stage-title">The pocket and the candidate, live</h2>
+              <span class="stage-caption">Bacterial sugar-glue enzyme wrapped around a ring peptide</span>
+            </div>
+            <div class="stage-heading-group tech-mode-only">
+              <h2 class="stage-title">3AIC catalytic pocket, live</h2>
+              <span class="stage-caption">Chain A: GTF-SI Triad (Asp477, Glu515, Asp588) | Chain B: Cyclic Peptide</span>
+            </div>
+            <div class="status-readout" id="active-lead-badge">
+              <span class="status-dot warn" id="active-lead-dot"></span>
+              <span id="active-lead-text">Reference design · CAHWRPWHC</span>
+            </div>
+          </div>
+        <div class="stage-view">
+          <div class="leads-bar" role="listbox" aria-label="Docked peptide candidates">
+            <button type="button" class="lead-chip" onclick="loadLead(0)">
+              <span class="status-dot pass"></span>
+              <span class="overview-mode-only">Top scorer <span class="chip-code-sub">CHPWPHWAC</span></span>
+              <span class="tech-mode-only">CHPWPHWAC <span class="lead-chip-energy">-9.05 kcal</span></span>
+            </button>
+            <button type="button" class="lead-chip active" onclick="loadLead(1)">
+              <span class="status-dot"></span>
+              <span class="overview-mode-only">Reference design <span class="chip-code-sub">CAHWRPWHC</span></span>
+              <span class="tech-mode-only">CAHWRPWHC <span class="lead-chip-energy">-8.19 kcal</span></span>
+            </button>
+            <button type="button" class="lead-chip" onclick="loadLead(2)">
+              <span class="status-dot fail"></span>
+              <span class="overview-mode-only">Failed saliva test <span class="chip-code-sub">CPHWRPWHC</span></span>
+              <span class="tech-mode-only">CPHWRPWHC <span class="lead-chip-energy">-8.06 kcal</span></span>
+            </button>
+            <button type="button" class="lead-chip" onclick="loadLead(3)">
+              <span class="status-dot fail"></span>
+              <span class="overview-mode-only">Fragile variant <span class="chip-code-sub">CPHWRAWHC</span></span>
+              <span class="tech-mode-only">CPHWRAWHC <span class="lead-chip-energy">-8.89 · P6A Fail</span></span>
+            </button>
+            <button type="button" class="lead-chip" onclick="loadLead(4)">
+              <span class="status-dot fail"></span>
+              <span class="overview-mode-only">Shuffle that beat the lead <span class="chip-code-sub">CWPHWRPHC</span></span>
+              <span class="tech-mode-only">CWPHWRPHC <span class="lead-chip-energy">-9.38 · Null #1</span></span>
+            </button>
+          </div>
 
-        <div class="molecular-stage-container">
-          <div class="stage-overlay-badge glass-pill" id="viewport-overlay-text">Reference Design (CAHWRPWHC) · Score -8.19</div>
-          <div class="stage-atom-readout glass-pill" id="hovered-atom-readout">Tap or hover atom to inspect</div>
-          <div id="molecular-viewport"></div>
-          <div class="stage-controls-overlay">
+          <div class="molecular-stage-container">
+            <div class="stage-overlay-badge glass-pill" id="viewport-overlay-text">Reference design (CAHWRPWHC) · Score -8.19</div>
+            <div class="stage-atom-readout glass-pill" id="hovered-atom-readout">Tap or hover atom to inspect</div>
+            <div id="molecular-viewport"></div>
+            <div class="stage-controls-overlay">
+              <button type="button" class="overlay-btn dock-btn" id="btn-scroll-rotate" aria-pressed="true" onclick="toggleScrollRotate()">Turn with scroll: on</button>
             <button type="button" class="overlay-btn" id="btn-auto-spin" aria-pressed="true" onclick="toggleSpin()">Auto-Spin: On</button>
-            <button type="button" class="overlay-btn" onclick="resetCamera()">Recenter</button>
-          </div>
-        </div>
-
-        <div class="stage-dock">
-          <div class="overview-stage-guide overview-mode-only">
-            <span>Outer ribbon: cavity bacteria enzyme (the plaque glue factory). Center ring: candidate blocker molecule.</span>
-            <div class="toggle-row">
-              <button type="button" class="toggle-btn active" id="ov-btn-rep-complex" onclick="setRepresentation('complex')">Together</button>
-              <button type="button" class="toggle-btn" id="ov-btn-rep-target" onclick="setRepresentation('target')">Enzyme Only</button>
-              <button type="button" class="toggle-btn" id="ov-btn-rep-ligand" onclick="setRepresentation('ligand')">Peptide Ring</button>
+              <button type="button" class="overlay-btn" onclick="resetCamera()">Recenter</button>
             </div>
           </div>
 
-          <div class="viewport-toolbar tech-mode-only">
-            <div class="toolbar-group">
-              <span class="toolbar-label">View</span>
+        </div>
+        <div class="stage-readout" id="heroReadout" aria-live="polite">
+          <div class="sr-head">
+            <span class="sr-seq" id="sr-seq">CAHWRPWHC</span>
+            <span class="rc" id="sr-chip">Reference design</span>
+            <span class="rv no" id="sr-verdict">did not survive the twelve disproof angles</span>
+            <button type="button" class="rl" id="sr-inspector-link" onclick="openFullInspector()">Full inspector</button>
+          </div>
+          <div class="sr-figs">
+            <span><i>Docked into 3AIC</i><b id="sr-vina">-8.191 kcal/mol</b></span>
+            <span><i>Against saliva amylase</i><b id="sr-amylase">&#916;&#916;G -0.85 kcal/mol</b></span>
+            <span><i>Scrambled null</i><b id="sr-null">Z = +0.32&#963; (p=0.600)</b></span>
+          </div>
+        </div>
+        <div class="stage-legend">
+            <div class="overview-stage-guide overview-mode-only">
+              <span>Outer ribbon: cavity bacteria enzyme (the plaque glue factory). Center ring: candidate blocker molecule.</span>
               <div class="toggle-row">
-                <button type="button" class="toggle-btn active" id="btn-rep-complex" onclick="setRepresentation('complex')">Complex</button>
-                <button type="button" class="toggle-btn" id="btn-rep-target" onclick="setRepresentation('target')">GTF-SI Pocket</button>
-                <button type="button" class="toggle-btn" id="btn-rep-ligand" onclick="setRepresentation('ligand')">Peptide</button>
-                <button type="button" class="toggle-btn" id="btn-rep-surface" onclick="setRepresentation('surface')">Surface</button>
+                <button type="button" class="toggle-btn active" id="ov-btn-rep-complex" onclick="setRepresentation('complex')">Together</button>
+                <button type="button" class="toggle-btn" id="ov-btn-rep-target" onclick="setRepresentation('target')">Enzyme Only</button>
+                <button type="button" class="toggle-btn" id="ov-btn-rep-ligand" onclick="setRepresentation('ligand')">Peptide Ring</button>
               </div>
             </div>
 
-            <div class="toolbar-group">
-              <span class="toolbar-label">Color</span>
-              <div class="toggle-row">
-                <button type="button" class="toggle-btn active" id="btn-col-conf" onclick="setColoring('confidence')">Polarity</button>
-                <button type="button" class="toggle-btn" id="btn-col-chain" onclick="setColoring('chain')">Chain A/B</button>
-                <button type="button" class="toggle-btn" id="btn-col-spectrum" onclick="setColoring('spectrum')">N-C Spectrum</button>
+            <div class="viewport-toolbar tech-mode-only">
+              <div class="toolbar-group">
+                <span class="toolbar-label">View</span>
+                <div class="toggle-row">
+                  <button type="button" class="toggle-btn active" id="btn-rep-complex" onclick="setRepresentation('complex')">Complex</button>
+                  <button type="button" class="toggle-btn" id="btn-rep-target" onclick="setRepresentation('target')">GTF-SI Pocket</button>
+                  <button type="button" class="toggle-btn" id="btn-rep-ligand" onclick="setRepresentation('ligand')">Peptide</button>
+                  <button type="button" class="toggle-btn" id="btn-rep-surface" onclick="setRepresentation('surface')">Surface</button>
+                </div>
+              </div>
+
+              <div class="toolbar-group">
+                <span class="toolbar-label">Color</span>
+                <div class="toggle-row">
+                  <button type="button" class="toggle-btn active" id="btn-col-conf" onclick="setColoring('confidence')">Polarity</button>
+                  <button type="button" class="toggle-btn" id="btn-col-chain" onclick="setColoring('chain')">Chain A/B</button>
+                  <button type="button" class="toggle-btn" id="btn-col-spectrum" onclick="setColoring('spectrum')">N-C Spectrum</button>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="viewport-color-legend tech-mode-only" id="viewport-color-legend"></div>
+            <div class="viewport-color-legend tech-mode-only" id="viewport-color-legend"></div>
         </div>
+      </figure>
 
-        <div class="metrics-summary-grid tech-mode-only">
-          <div class="metric-cell">
-            <span class="metric-cell-label">AutoDock Vina (3AIC)</span>
-            <span class="metric-cell-val emerald" id="metric-vina">-8.191 kcal/mol</span>
-          </div>
-          <div class="metric-cell">
-            <span class="metric-cell-label">Amylase Selectivity (1SMD)</span>
-            <span class="metric-cell-val blue" id="metric-amylase">ΔΔG -0.85 kcal/mol</span>
-          </div>
-          <div class="metric-cell">
-            <span class="metric-cell-label">Permutation Null (N=39)</span>
-            <span class="metric-cell-val teal" id="metric-scrambled">Z = +0.32σ (p=0.600)</span>
-          </div>
-          <div class="metric-cell">
-            <span class="metric-cell-label">Ala Scan (largest loss, WT parent)</span>
-            <span class="metric-cell-val amber" id="metric-hotspot">W7A +0.26 · no hotspot</span>
-          </div>
-          <div class="metric-cell">
-            <span class="metric-cell-label">Stephan Acid-Switch</span>
-            <span class="metric-cell-val emerald" id="metric-stephan">ΔQ = +1.62 (pH 5.2)</span>
-          </div>
-          <div class="metric-cell">
-            <span class="metric-cell-label">Oral Protease Clearance</span>
-            <span class="metric-cell-val teal" id="metric-protease">0 Sites (RP Shielded)</span>
-          </div>
+    <div class="ledger-wrap">
+      <dl class="ledger">
+        <div class="lrow mixed">
+          <dt><span class="mk" aria-hidden="true"></span>Scale of the screen</dt>
+          <dd><strong>260 peptides</strong>designed, charge-screened and docked twice, against the bacterial enzyme and against a human saliva enzyme.</dd>
         </div>
-      </section>
-
-      <aside class="overview-hero-pane overview-mode-only" id="overview-hero-pane" aria-label="Plain-English project overview">
-        <div>
-          <h1 class="overview-h1">Can software design a molecule to stop cavity plaque, or is the computer fooling me?</h1>
-
-          <div class="story-list">
-            <div class="story-block">
-              <h2 class="story-heading">The Real-World Problem</h2>
-              <p class="story-copy">
-                Drills and fillings repair holes in teeth, not the root cause. Cavities start when bacteria (<i>S. mutans</i>) use an enzyme like a glue factory to turn sugar into sticky plaque shields that trap acid against enamel.
-              </p>
-            </div>
-
-            <div class="story-block">
-              <h2 class="story-heading">The Goal</h2>
-              <p class="story-copy">
-                I used Python and 3D molecular modeling to test 260 tiny ring-shaped peptides designed to jam that bacterial glue factory without harming normal human saliva enzymes.
-              </p>
-            </div>
-
-            <div class="story-block">
-              <h2 class="story-heading">The Catch: Why Most AI Drug Claims Fail</h2>
-              <p class="story-copy">
-                Computer simulations love to give flashy winning scores even when the measurement tool is too blurry to tell a real drug from random noise. Instead of stopping at the best score, I built four reality checks to try to disprove my own winner.
-              </p>
-            </div>
-          </div>
+        <div class="lrow fail">
+          <dt><span class="mk" aria-hidden="true"></span>Scrambled null control</dt>
+          <dd><strong>23 of 39</strong>random re-orderings of the same amino acids scored as well or better.<span class="sub">Z = +0.32&#963;, p = 0.600</span></dd>
         </div>
-
-        <div class="overview-cta-wrap">
-          <div class="overview-btn-row">
-            <button type="button" class="ov-btn-primary" id="btn-open-technical-cta" onclick="setAppMode('technical')">Open Full Technical Studio &amp; Negative-Result Paper &rarr;</button>
-            <button type="button" class="ov-btn-secondary" id="btn-jump-random-shuffle" onclick="loadLead(4)">Inspect Random Shuffle That Beat My Lead</button>
-          </div>
-          <a class="ov-text-link" href="https://github.com/DrCiroSmith/DrNemo-Caries-Foundry/blob/main/paper/negative_result_GTF-SI.md" target="_blank" rel="noopener">Read the full written Negative-Result Paper on GitHub &rarr;</a>
+        <div class="lrow fail">
+          <dt><span class="mk" aria-hidden="true"></span>Calibration of the ruler</dt>
+          <dd><strong>4.51 &#8491;</strong>off when the software re-placed a ligand whose true position is known from crystallography.<span class="sub">The accepted standard is 2.0 &#8491;</span></dd>
         </div>
-      </aside>
+        <div class="lrow ok">
+          <dt><span class="mk" aria-hidden="true"></span>What was carried forward</dt>
+          <dd><strong>0 inhibitors</strong>claimed. Every figure on this page is read from committed coordinates by an automated test suite.</dd>
+        </div>
+      </dl>
+    </div>
 
-      <aside class="inspector-rail tech-mode-only" id="analysis-tabs-card" aria-label="Biophysical analysis inspector">
+    <div class="metrics-wrap tech-mode-only">
+      <div class="metrics-summary-grid tech-mode-only">
+        <div class="metric-cell">
+          <span class="metric-cell-label">AutoDock Vina (3AIC)</span>
+          <span class="metric-cell-val emerald" id="metric-vina">-8.191 kcal/mol</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-cell-label">Amylase Selectivity (1SMD)</span>
+          <span class="metric-cell-val blue" id="metric-amylase">ΔΔG -0.85 kcal/mol</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-cell-label">Permutation Null (N=39)</span>
+          <span class="metric-cell-val teal" id="metric-scrambled">Z = +0.32σ (p=0.600)</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-cell-label">Ala Scan (largest loss, WT parent)</span>
+          <span class="metric-cell-val amber" id="metric-hotspot">W7A +0.26 · no hotspot</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-cell-label">Stephan Acid-Switch</span>
+          <span class="metric-cell-val emerald" id="metric-stephan">ΔQ = +1.62 (pH 5.2)</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-cell-label">Oral Protease Clearance</span>
+          <span class="metric-cell-val teal" id="metric-protease">0 Sites (RP Shielded)</span>
+        </div>
+      </div>
+    </div>
+    </section>
+
+
+    <div id="dock-sentinel" aria-hidden="true"></div>
+    <div class="after-hero" id="after-hero">
+    <section class="story-band overview-mode-only" aria-label="What the study set out to do">
+      <div class="story-inner">
+        <div class="story-block">
+          <h2 class="story-heading">The problem a drill does not fix</h2>
+          <p class="story-copy">Fillings repair the hole, not the cause. Cavities start when <i>Streptococcus mutans</i> turns dietary sugar into a sticky glucan shield that cements bacteria to enamel and holds acid against it. The enzyme doing the gluing, GTF-SI, is the target.</p>
+        </div>
+        <div class="story-block">
+          <h2 class="story-heading">What the pipeline tried</h2>
+          <p class="story-copy">260 cyclic peptides were generated, screened for charge and protease stability, then docked twice: once into the bacterial enzyme, once into human salivary amylase to check that a candidate would leave normal saliva alone.</p>
+        </div>
+        <div class="story-block">
+          <h2 class="story-heading">Why the winner was not believed</h2>
+          <p class="story-copy">Docking software hands out confident scores whether or not it can tell a drug from noise. So the lead was put through controls designed to disprove it: a crystal ligand re-placed to test the ruler, four independent runs, 39 scrambled sequences, and an acid-shift check at plaque pH. It failed them.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="inspector-rail tech-mode-only" id="analysis-tabs-card" aria-label="Biophysical analysis inspector">
         <div class="segmented-wrap">
           <div class="tab-nav" role="tablist" aria-label="Analysis views">
             <span class="tab-indicator" id="tab-indicator" aria-hidden="true"></span>
@@ -2306,7 +2755,7 @@
         <div class="rail-scroll-body">
           <div class="tab-pane active" id="tab-falsification" role="tabpanel">
             <div class="pane-header">
-              <h2 class="pane-title">12-Angle Disproof Battery</h2>
+              <h2 class="pane-title">Twelve-angle disproof battery</h2>
               <span class="pane-meta">1 Passed · 6 Inconclusive · 1 At Risk · 3 Negative · 1 Not Computed</span>
             </div>
 
@@ -2451,7 +2900,7 @@
 
           <div class="tab-pane" id="tab-inspector" role="tabpanel">
             <div class="pane-header">
-              <h2 class="pane-title">Chitosan &amp; Stephan Inspector</h2>
+              <h2 class="pane-title">Chitosan and Stephan inspector</h2>
               <span class="pane-meta">Live Matrix Compatibility</span>
             </div>
 
@@ -2497,7 +2946,7 @@
 
           <div class="tab-pane" id="tab-context" role="tabpanel">
             <div class="pane-header">
-              <h2 class="pane-title">Clinical Pathology &amp; Architecture</h2>
+              <h2 class="pane-title">Clinical pathology and architecture</h2>
               <span class="pane-meta">RCSB 3AIC / 1SMD</span>
             </div>
 
@@ -2525,12 +2974,11 @@
             </div>
           </div>
         </div>
-      </aside>
-    </div>
+    </section>
 
     <section class="overview-lower overview-mode-only" id="overview-lower" aria-label="Visual sanity checks and healthcare engineering summary">
       <div class="overview-lower-inner">
-        <h2 class="ov-section-h2">How I Tested My Own Winner: Four Visual Sanity Checks</h2>
+        <h2 class="ov-section-h2">How I tried to disprove my own winner</h2>
         <p class="ov-section-lead">
           Every check below runs against the committed docking coordinates and audit code. Together they explain why a strong simulation score is not proof that a molecule works.
         </p>
@@ -2625,7 +3073,7 @@
                 </div>
                 <div class="meter-track"><div class="meter-fill fail" style="width: 59%;"></div></div>
               </div>
-              <button type="button" class="ov-inline-action" id="btn-show-shuffle-in-3d" onclick="focusLeadFromOverview(4)">Show Winning Random Shuffle (CWPHWRPHC, -9.38) in 3D &uarr;</button>
+              <button type="button" class="ov-inline-action" id="btn-show-shuffle-in-3d" onclick="focusLeadFromOverview(4)">Show the winning shuffle (CWPHWRPHC, -9.38) in 3D &uarr;</button>
             </div>
           </div>
 
@@ -2665,7 +3113,7 @@
 
         <div class="takeaway-band">
           <div class="takeaway-prose">
-            <h2 class="ov-section-h2">Why That Matters for Healthcare Data &amp; AI</h2>
+            <h2 class="ov-section-h2">Why that matters for healthcare data and AI</h2>
             <p>
               In healthcare AI and data engineering, building automated guardrails that catch false positives is far more valuable than celebrating a flattering chart.
             </p>
@@ -2673,8 +3121,8 @@
               Instead of shelving a failed computational drug candidate or cherry-picking the best simulation frame, I locked every metric on this page to raw molecular coordinates and built an automated regression suite so unverified claims cannot slip back in.
             </p>
             <div class="overview-btn-row" style="margin-top: 18px;">
-              <button type="button" class="ov-btn-primary" onclick="setAppMode('technical')">Open Full Technical Studio &amp; 12-Angle Audit &rarr;</button>
-              <a class="ov-btn-secondary" href="https://github.com/DrCiroSmith/DrNemo-Caries-Foundry/blob/main/paper/negative_result_GTF-SI.md" target="_blank" rel="noopener">Negative-Result Paper</a>
+              <button type="button" class="ov-btn-primary" onclick="setAppMode('technical')">Open the technical studio</button>
+              <a class="ov-btn-secondary" href="https://github.com/DrCiroSmith/DrNemo-Caries-Foundry/blob/main/paper/negative_result_GTF-SI.md" target="_blank" rel="noopener">Negative-result paper</a>
             </div>
           </div>
 
@@ -2700,7 +3148,7 @@
       <div class="sandbox-inner">
         <div class="sandbox-header">
           <div>
-            <h2 class="sandbox-title">Peptide Sequence Sandbox &amp; 260-Contender Vault</h2>
+            <h2 class="sandbox-title">Peptide sandbox and the 260-contender vault</h2>
             <p class="sandbox-subtitle">Live oral biophysics calculations (Donnan barrier, Stephan pH switch, protease cleavage) paired with empirical 3D docking vault lookup</p>
           </div>
           <div class="status-readout" id="vault-match-badge">
@@ -2710,7 +3158,7 @@
         </div>
 
         <div class="sandbox-pills-row">
-          <span class="toolbar-label" style="margin-right: 4px;">Quick Test</span>
+          <span class="toolbar-label" style="margin-right: 4px;">Quick test</span>
           <button type="button" class="preset-btn" onclick="loadSandboxSeq('CHPWPHWAC')">CHPWPHWAC (-9.05 Vault #1)</button>
           <button type="button" class="preset-btn" onclick="loadSandboxSeq('CAHWRPWHC')">CAHWRPWHC (-8.19 Ref Lead)</button>
           <button type="button" class="preset-btn" onclick="loadSandboxSeq('CPHWRPWHC')">CPHWRPWHC (Amylase Fail)</button>
@@ -2720,11 +3168,11 @@
 
         <div class="sandbox-controls-row">
           <div class="sandbox-input-wrapper">
-            <label class="toolbar-label" for="sandbox-seq-input">Sequence Input (5 to 30 Residues, Disulfide C...C)</label>
+            <label class="toolbar-label" for="sandbox-seq-input">Sequence input (5 to 30 Residues, Disulfide C...C)</label>
             <input type="text" id="sandbox-seq-input" class="seq-input" value="CAHWRPWHC" maxlength="30" oninput="onSandboxSeqChange(this.value)" autocomplete="off" spellcheck="false" placeholder="Enter sequence, e.g. CAHWRPWHC">
           </div>
           <div class="sandbox-mutations-wrapper">
-            <span class="toolbar-label">1-Click Mutations</span>
+            <span class="toolbar-label">One-click mutations</span>
             <div class="preset-btn-row">
               <button type="button" class="preset-btn" id="btn-mut-p6a" onclick="applyMutation('P6A')">+P6A</button>
               <button type="button" class="preset-btn" id="btn-mut-p2a" onclick="applyMutation('P2A')">+P2A</button>
@@ -2736,7 +3184,7 @@
         </div>
 
         <div class="sandbox-strip-container">
-          <span class="toolbar-label">Residue Motif Map</span>
+          <span class="toolbar-label">Residue motif map</span>
           <div class="sandbox-residue-strip" id="sandbox-residue-strip"></div>
         </div>
 
@@ -2766,6 +3214,7 @@
         <div class="vault-match-box" id="vault-match-box"></div>
       </div>
     </section>
+    </div>
   </main>
 
   <footer>
@@ -2799,7 +3248,7 @@
         label.innerText = isDark ? 'Light' : 'Dark';
       }
       if (viewer) {
-        viewer.setBackgroundColor(isDark ? 0x07090C : 0xEEF1F5);
+        viewer.setBackgroundColor(0x0A0B0E);
         if (typeof applyStyles === 'function') {
           applyStyles();
         } else {
@@ -2856,9 +3305,9 @@
         stephan: "ΔQ = +1.62 (pH 5.2)",
         protease: "0 Sites (RP Shielded)",
         tone: "pass",
-        badge: "Best Affinity · CHPWPHWAC (-9.048 kcal/mol, dominated by 17)",
-        plainBadge: "Top Scorer · CHPWPHWAC",
-        plainOverlay: "Top Scorer (CHPWPHWAC) · Score -9.05"
+        badge: "Best affinity · CHPWPHWAC (-9.048 kcal/mol, dominated by 17)",
+        plainBadge: "Top scorer · CHPWPHWAC",
+        plainOverlay: "Top scorer (CHPWPHWAC) · Score -9.05"
       },
       {
         gen: "Evolved",
@@ -2873,9 +3322,9 @@
         stephan: "ΔQ = +1.62 (pH 5.2)",
         protease: "0 Sites (RP Shielded)",
         tone: "warn",
-        badge: "Reference Scaffold · CAHWRPWHC (12-Angle Audit)",
-        plainBadge: "Reference Design · CAHWRPWHC",
-        plainOverlay: "Reference Design (CAHWRPWHC) · Score -8.19"
+        badge: "Reference scaffold · CAHWRPWHC (12-Angle Audit)",
+        plainBadge: "Reference design · CAHWRPWHC",
+        plainOverlay: "Reference design (CAHWRPWHC) · Score -8.19"
       },
       {
         gen: 1,
@@ -2889,9 +3338,9 @@
         stephan: "ΔQ = +1.62 (pH 5.2)",
         protease: "0 Sites (RP Shielded)",
         tone: "fail",
-        badge: "Falsified · Amylase Cross-Reactivity",
-        plainBadge: "Failed Saliva Test · CPHWRPWHC",
-        plainOverlay: "Failed Saliva Test (CPHWRPWHC) · Score -8.06"
+        badge: "Falsified: amylase cross-reactivity",
+        plainBadge: "Failed saliva test · CPHWRPWHC",
+        plainOverlay: "Failed saliva test (CPHWRPWHC) · Score -8.06"
       },
       {
         gen: "P6A",
@@ -2905,9 +3354,9 @@
         stephan: "ΔQ = +1.62 (pH 5.2)",
         protease: "1 Site (Trypsin Fail)",
         tone: "fail",
-        badge: "P6A Mutant · Trypsin Shield Fail",
-        plainBadge: "Fragile Variant · CPHWRAWHC (Enzyme Fail)",
-        plainOverlay: "Fragile Variant (CPHWRAWHC) · Broken by saliva enzyme"
+        badge: "P6A mutant: trypsin shield fails",
+        plainBadge: "Fragile variant · CPHWRAWHC (Enzyme Fail)",
+        plainOverlay: "Fragile variant (CPHWRAWHC) · Broken by saliva enzyme"
       },
       {
         gen: "Null #1",
@@ -2921,9 +3370,9 @@
         stephan: "ΔQ = +1.62 (pH 5.2)",
         protease: "0 Sites (RP Shielded)",
         tone: "fail",
-        badge: "Scrambled Null #1 · Beats Lead",
-        plainBadge: "Random Shuffle #1 · Beat My Lead",
-        plainOverlay: "Random Shuffle (CWPHWRPHC) · -9.38 beats lead -8.19"
+        badge: "Scrambled null #1 · beats the lead",
+        plainBadge: "Scrambled control #1 · beats the lead",
+        plainOverlay: "Scrambled control (CWPHWRPHC) · -9.38 beats lead -8.19"
       }
     ];
 
@@ -2949,13 +3398,15 @@
 
     function syncViewerSpin() {
       const btn = document.getElementById('btn-auto-spin');
-      const shouldSpin = isSpinning && isStageVisible && !prefersReducedMotion;
+      const shouldSpin = isSpinning && isStageVisible && !prefersReducedMotion && motionOn() && !scrollRotateOn;
       if (viewer) {
         viewer.spin(shouldSpin ? 'y' : false, 0.35);
       }
       if (btn) {
+        /* While the scroll turns the pocket, the spin control has nothing to do. */
+        btn.hidden = scrollRotateOn;
         btn.setAttribute('aria-pressed', isSpinning ? 'true' : 'false');
-        btn.innerText = isSpinning ? 'Auto-Spin: On' : 'Auto-Spin: Off';
+        btn.innerText = isSpinning ? 'Auto-spin: on' : 'Auto-spin: off';
       }
     }
 
@@ -2978,7 +3429,7 @@
         return;
       }
       const currentTheme = document.documentElement.getAttribute('data-theme') || getSystemTheme();
-      const bgColor = (currentTheme === 'dark') ? '#07090C' : '#EEF1F5';
+      const bgColor = '#0A0B0E';
       viewer = $3Dmol.createViewer(el, { backgroundColor: bgColor });
       setupSpinObserver(el);
       loadCurrentLeadStructure();
@@ -3081,7 +3532,7 @@
       viewer.removeAllSurfaces();
       viewer.removeAllShapes();
       let asyncSurfaceStarted = false;
-      const isDarkTheme = (document.documentElement.getAttribute('data-theme') || getSystemTheme()) === 'dark';
+      const isDarkTheme = true;  /* the hero stage is obsidian in both themes */
 
       const polarityColorFunc = function(atom) {
         const resn = (atom.resn || '').trim().toUpperCase();
@@ -3446,6 +3897,27 @@
       }
     }
 
+    /* One line per candidate, shown in the hero stage so a click is visible there. */
+    const LEAD_CHIPS = ['Top scorer', 'Reference design', 'Falsified', 'Fragile variant', 'Scrambled control'];
+    const LEAD_VERDICTS = [
+      'best raw affinity in the vault, and beaten by scrambled controls all the same',
+      'did not survive the twelve disproof angles',
+      'binds human salivary amylase almost as well as the bacterial target',
+      'the P6A substitution opens a trypsin cleavage site',
+      'beats the lead it was built to fail against'
+    ];
+
+
+    /* The hero shows the short answer. This opens the panel that shows the working. */
+    function openFullInspector() {
+      setAppMode('technical');
+      switchTab('tab-falsification', 0);
+      const panel = document.getElementById('analysis-tabs-card');
+      if (panel) {
+        panel.scrollIntoView({ behavior: motionOn() ? 'smooth' : 'auto', block: 'start' });
+      }
+    }
+
     function loadLead(idx) {
       currentLeadIdx = idx;
       const lead = LEADS[idx];
@@ -3455,6 +3927,27 @@
       });
 
       updateLeadReadoutsForMode(lead);
+
+      const readout = document.getElementById('heroReadout');
+      if (readout) {
+        readout.classList.toggle('is-fail', lead.tone === 'fail');
+        const seqEl = document.getElementById('sr-seq');
+        if (seqEl) seqEl.innerText = lead.seq;
+        const verdictEl = document.getElementById('sr-verdict');
+        if (verdictEl) {
+          verdictEl.innerText = LEAD_VERDICTS[idx] || '';
+          verdictEl.classList.toggle('no', lead.tone !== 'pass');
+          verdictEl.classList.toggle('ok', lead.tone === 'pass');
+        }
+        const chipEl = document.getElementById('sr-chip');
+        if (chipEl) chipEl.innerText = LEAD_CHIPS[idx] || '';
+        const vinaEl = document.getElementById('sr-vina');
+        if (vinaEl) vinaEl.innerText = lead.vina || 'not computed';
+        const amyEl = document.getElementById('sr-amylase');
+        if (amyEl) amyEl.innerText = lead.amylase || 'not computed';
+        const nullEl = document.getElementById('sr-null');
+        if (nullEl) nullEl.innerText = lead.scrambled || 'not computed';
+      }
 
       const mVina = document.getElementById('metric-vina');
       if (mVina) mVina.innerText = lead.vina || lead.vina3aic || 'N/A';
@@ -3858,14 +4351,14 @@
         const isCorrob = SURVIVED.indexOf(entry.status) !== -1;
         const statusLabel = isCorrob ? 'SURVIVED_ALL_GATES' : entry.status;
         if (badge) {
-          badge.innerHTML = `<span class="status-dot ${isCorrob ? 'pass' : 'fail'}"></span><span>Vault Match · Rank ${entry.rank}</span>`;
+          badge.innerHTML = `<span class="status-dot ${isCorrob ? 'pass' : 'fail'}"></span><span>Vault match · Rank ${entry.rank}</span>`;
         }
         if (vaultBox) {
           const statusColor = isCorrob ? 'var(--status-pass)' : 'var(--status-fail)';
           vaultBox.innerHTML = `
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
               <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <span style="font-family: var(--font-mono); font-size: 13.5px; font-weight: 600; color: var(--text-primary);">259-Vault Match: ${seq}</span>
+                <span style="font-family: var(--font-mono); font-size: 13.5px; font-weight: 600; color: var(--text-primary);">259-Vault match: ${seq}</span>
                 <span class="status-tag" style="color: ${statusColor};">${statusLabel}</span>
                 <span class="pane-meta">Rank ${entry.rank} · Gen ${entry.gen}</span>
               </div>
@@ -4025,6 +4518,157 @@
       }
     }
 
+
+    /* ---------------------------------------------------------------------
+       Instrument motion. Decorative overlays only: nothing here reads, writes
+       or tweens a published number. With prefers-reduced-motion: reduce,
+       ?motion=off, or no Anime.js, no overlay is created and every figure on
+       the page is the static value already in the markup.
+       --------------------------------------------------------------------- */
+    const M = {
+      A: window.anime || null,
+      off: new URLSearchParams(window.location.search).get('motion') === 'off',
+      rm: window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false },
+      amb: []
+    };
+    function motionOn() { return !!(M.A && M.A.animate) && !M.off && !M.rm.matches; }
+    function markMotion() { document.documentElement.setAttribute('data-motion', motionOn() ? 'on' : 'off'); }
+
+    /* Ambient: a cobalt scan line crosses the obsidian stage, the way a
+       crystallography detector sweeps a frame. */
+    function startAmbient() {
+      stopAmbient();
+      const stage = document.querySelector('.hero-stage');
+      if (!stage || !motionOn()) return;
+      const scan = document.createElement('div');
+      scan.className = 'stage-scan';
+      scan.setAttribute('aria-hidden', 'true');
+      stage.appendChild(scan);
+      const o = { t: 0 };
+      M.amb.push(M.A.animate(o, {
+        t: [0, 1], duration: 7200, loop: true, ease: 'inOutSine',
+        onUpdate: () => { scan.style.transform = 'translateX(' + (o.t * 100).toFixed(2) + 'vw)'; }
+      }));
+    }
+    function stopAmbient() {
+      M.amb.forEach((a) => { try { a.cancel(); } catch (e) { /* already settled */ } });
+      M.amb = [];
+      document.querySelectorAll('.stage-scan').forEach((n) => n.remove());
+    }
+
+    /* Scroll-scrubbed: the ledger rule draws itself as the ledger arrives. */
+    function scrollLedger() {
+      const wrap = document.querySelector('.ledger-wrap');
+      if (!wrap || !motionOn() || !M.A.onScroll) return;
+      const rule = document.createElement('div');
+      rule.className = 'ledger-rule';
+      rule.setAttribute('aria-hidden', 'true');
+      wrap.appendChild(rule);
+      const o = { t: 0 };
+      M.A.animate(o, {
+        t: [0, 1], ease: 'linear',
+        autoplay: M.A.onScroll({ target: wrap, sync: 0.4, enter: 'bottom bottom', leave: 'top center' }),
+        onUpdate: () => { rule.style.transform = 'scaleX(' + o.t.toFixed(3) + ')'; }
+      });
+    }
+
+    /* Tactile spring on press. */
+    document.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('button, .btn');
+      if (!b || !motionOn()) return;
+      const ease = M.A.spring ? M.A.spring({ stiffness: 380, damping: 16 }) : 'outBack';
+      M.A.animate(b, { scale: [0.96, 1], ease: ease, onComplete: () => { b.style.transform = ''; } });
+    });
+
+    if (M.rm.addEventListener) {
+      M.rm.addEventListener('change', () => {
+        markMotion();
+        if (motionOn()) { startAmbient(); } else { stopAmbient(); }
+        syncViewerSpin();
+      });
+    }
+
+
+    /* The pocket turns with the scroll while the stage holds the top of the screen.
+       The button stops the coupling and leaves the stage where it is. Scrolling is
+       the reader's own action, so this is on by default, except where motion is
+       turned down, and the toggle is remembered for the session. */
+    let scrollRotateOn = true;
+    let lastScrollY = 0;
+    let scrollRotateQueued = false;
+
+    function syncScrollRotateButton() {
+      const btn = document.getElementById('btn-scroll-rotate');
+      if (!btn) return;
+      btn.setAttribute('aria-pressed', scrollRotateOn ? 'true' : 'false');
+      btn.innerText = scrollRotateOn ? 'Turn with scroll: on' : 'Turn with scroll: off';
+    }
+
+    function toggleScrollRotate() {
+      scrollRotateOn = !scrollRotateOn;
+      try { sessionStorage.setItem('drnemo-scroll-rotate', scrollRotateOn ? 'on' : 'off'); } catch (e) { /* private mode */ }
+      syncScrollRotateButton();
+      syncViewerSpin();
+    }
+
+    function applyScrollRotation() {
+      scrollRotateQueued = false;
+      const y = window.scrollY || window.pageYOffset || 0;
+      const delta = y - lastScrollY;
+      lastScrollY = y;
+      updateStageDock();
+      if (!scrollRotateOn || !viewer || !isStageVisible || !delta) return;
+      viewer.rotate(delta * 0.12, 'y', 0);
+      viewer.render();
+    }
+
+    function initScrollRotate() {
+      let stored = null;
+      try { stored = sessionStorage.getItem('drnemo-scroll-rotate'); } catch (e) { /* private mode */ }
+      scrollRotateOn = stored ? stored === 'on' : motionOn();
+      lastScrollY = window.scrollY || 0;
+      syncScrollRotateButton();
+      syncViewerSpin();
+      window.addEventListener('scroll', () => {
+        if (scrollRotateQueued) return;
+        scrollRotateQueued = true;
+        window.requestAnimationFrame(applyScrollRotation);
+      }, { passive: true });
+    }
+
+
+    /* Dock the stage to a compact band once the hero has scrolled past, so the
+       pocket stays on screen for the rest of the page. The band reserves its own
+       space, and the check runs off the same throttled scroll frame. */
+    const DOCK_ZOOM = 1.35;
+    let dockSentinel = null;
+    let stageDocked = false;
+
+    function updateStageDock() {
+      if (!dockSentinel) return;
+      const barHeight = window.matchMedia('(max-width: 960px)').matches ? 0 : 60;
+      const top = dockSentinel.getBoundingClientRect().top;
+      const shouldDock = stageDocked ? top <= barHeight + 24 : top <= barHeight;
+      if (shouldDock === stageDocked) return;
+      stageDocked = shouldDock;
+      document.body.classList.toggle('stage-docked', stageDocked);
+      if (viewer) {
+        /* The band is shorter than the stage, so close the distance to keep the
+           pocket the same size on screen. The factor is undone on the way back. */
+        window.requestAnimationFrame(() => {
+          viewer.resize();
+          viewer.zoom(stageDocked ? DOCK_ZOOM : 1 / DOCK_ZOOM, 160);
+          viewer.render();
+        });
+      }
+    }
+
+    function initStageDock() {
+      dockSentinel = document.getElementById('dock-sentinel');
+      updateStageDock();
+      window.addEventListener('resize', updateStageDock, { passive: true });
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       const initialMode = (params.get('mode') === 'technical' || window.location.hash === '#technical') ? 'technical' : 'overview';
@@ -4034,6 +4678,11 @@
       updateColorLegend('confidence');
       onSandboxSeqChange('CAHWRPWHC');
       auditSequence('CAHWRPWHC');
+      markMotion();
+      initScrollRotate();
+      initStageDock();
+      startAmbient();
+      scrollLedger();
     });
   </script>
 </body>
