@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Falsification Engine: Autonomous Biophysical Falsification Suite.
-Author: Dr. Roi Castrellon, DDS (DrNemo Oral Biophysics Research)
+Author: Roi Castrellon (DrNemo Oral Biophysics Research)
 
 Replaces synthetic mock formulas with rigorous multi-angle falsification gates:
 Angle 1: RCSB 3AIC Co-Crystal Redocking Control (AutoDock Vina physics & RMSD calibration).

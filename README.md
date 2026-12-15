@@ -367,6 +367,6 @@ This codebase is for academic, computational biology, and preclinical discovery 
 
 ## 10. Author
 
-**Dr. Roi Castrellon, DDS**
+**Roi Castrellon**
 Clinical AI and Healthcare Data Engineering
 GitHub: [@DrCiroSmith](https://github.com/DrCiroSmith)

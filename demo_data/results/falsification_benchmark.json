@@ -1,6 +1,6 @@
 {
   "benchmark_version": "2.0.0-empirical-28A",
-  "author": "Dr. Roi Castrellon, DDS",
+  "author": "Roi Castrellon",
   "affiliation": "DrNemo Oral Biophysics Research, Miami, FL, USA",
   "receptors": {
     "target": "RCSB PDB 3AIC (S. mutans GTF-SI, gtfC gene product, UniProt P13470, 3.11 A)",

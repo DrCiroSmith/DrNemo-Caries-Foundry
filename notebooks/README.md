@@ -1,6 +1,6 @@
 # DrNemo Non-Technical Standard Operating Procedures (SOP) Curriculum
 ## Streptococcus mutans GTF-SI Macrocyclic Inhibitor Campaign
-**Principal Investigator:** Dr. Roi Castrellon, DDS  
+**Principal Investigator:** Roi Castrellon  
 **Affiliation:** DrNemo Oral Biophysics Research, Miami, FL, USA (`roisasha@gmail.com`)  
 **Target Receptor:** RCSB PDB 3AIC, GTF-SI / gtfC (3.11 A Resolution) | Counter-Screen: Human Salivary Amylase 1SMD (1.60 A Resolution)  
 **Live WebGL 3D Studio:** [Interactive WebGL Viewer](https://drcirosmith.github.io/DrNemo-Caries-Foundry/)  

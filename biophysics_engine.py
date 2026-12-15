@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Biophysics Engine: True 28Å / exh=16 Vina + Vinardo + OpenMM Physics.
-Author: Dr. Roi Castrellon, DDS (DrNemo Caries Foundry)
+Author: Roi Castrellon (DrNemo Caries Foundry)
 
 Zero synthetic formulas, zero mock shortcuts:
 - Uncompressed 28.0 x 28.0 x 28.0 A grid centered on catalytic triad oxygens

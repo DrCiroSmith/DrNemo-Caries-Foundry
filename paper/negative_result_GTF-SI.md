@@ -1,6 +1,6 @@
 ---
 title: "A virtual screen that cannot separate its own lead from a composition-matched null: a negative result from a cyclic peptide campaign against *Streptococcus mutans* glucansucrase GTF-SI"
-author: "Roi Sasha Castrellon Avilés, DDS"
+author: "Roi Sasha Castrellon Avilés"
 date: "2026-11-27"
 status: "DRAFT, not submitted. Not for circulation."
 ---

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Exhaustive Biophysical Disproof Battery and Reality Check Suite.
-Author: Roi Castrellon, DDS (DrNemo Oral Biophysics Research)
+Author: Roi Castrellon (DrNemo Oral Biophysics Research)
 
 Executes a 12-angle computational disproof battery against candidate CAHWRPWHC.
 Applies strict Popperian falsification without confirmation bias.
@@ -1050,7 +1050,7 @@ def evaluate_angle12_chitosan_and_stephan() -> Dict[str, Any]:
 def run_all_12_disproof_angles() -> Dict[str, Any]:
     print("=" * 78)
     print("  EXHAUSTIVE 12-ANGLE COMPUTATIONAL FALSIFICATION & DISPROOF BATTERY")
-    print("  Candidate: CAHWRPWHC | Author: Roi Castrellon, DDS")
+    print("  Candidate: CAHWRPWHC | Author: Roi Castrellon")
     print("=" * 78)
 
     angles = [
@@ -1070,7 +1070,7 @@ def run_all_12_disproof_angles() -> Dict[str, Any]:
 
     report = {
         "candidate": "CAHWRPWHC",
-        "author": "Roi Castrellon, DDS",
+        "author": "Roi Castrellon",
         "mandate": "Zero confirmation bias computational disproof battery",
         "total_angles_evaluated": len(angles),
         "angles": angles,

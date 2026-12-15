@@ -2,7 +2,7 @@
 """
 Real Biophysical Campaign Runner — 100% Empirical 28Å Physics across AutoDock Vina v1.2.7,
 Vinardo, OpenMM Amber14/GBn2 energy minimisation (no dynamics), and Karl Popper Falsification Controls.
-Author: Dr. Roi Castrellon, DDS (DrNemo Caries Foundry)
+Author: Roi Castrellon (DrNemo Caries Foundry)
 
 Rules:
 - ZERO synthetic / mock formulas, ZERO random surrogate mocks.
@@ -377,7 +377,7 @@ def main():
     champ_fields = ("sequence", "vina_3aic_kcal", "vinardo_3aic_kcal", "ligand_efficiency", "vina_1smd_kcal", "selectivity_ddg", "openmm_relaxed_kj", "ss_bond_angstrom", "pose_sha256")
     benchmark_data = {
         "benchmark_version": "3.0 (100% Real Empirical Physics)",
-        "author": "Dr. Roi Castrellon, DDS (DrNemo Oral Biophysics Research)",
+        "author": "Roi Castrellon (DrNemo Oral Biophysics Research)",
         "target_3aic_grid": {"center": list(TARGET_COORDS["3AIC"]["center"]), "size": [28.0, 28.0, 28.0]},
         "target_1smd_grid": {"center": list(TARGET_COORDS["1SMD"]["center"]), "size": [28.0, 28.0, 28.0]},
         "lead_champion": {k: wt_rec[k] for k in champ_fields},

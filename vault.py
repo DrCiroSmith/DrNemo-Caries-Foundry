@@ -1,6 +1,6 @@
 """
 Foundry Contender Vault: SQLite Database and Ledger for Cyclic Peptide Candidates
-Author: Dr. Roi Castrellon, DDS (DrNemo Caries Foundry)
+Author: Roi Castrellon (DrNemo Caries Foundry)
 
 Schema: 20 fields recording AutoDock Vina, Vinardo, OpenMM relaxation,
 Stephan-curve pH switches, Donnan equilibrium, and falsification status.

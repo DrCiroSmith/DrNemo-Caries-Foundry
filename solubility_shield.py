@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Solubility Shield v2.0: Biophysical Viability and Falsification Pre-Filter (Angle 5).
-Author: Dr. Roi Castrellon, DDS (DrNemo Caries Foundry)
+Author: Roi Castrellon (DrNemo Caries Foundry)
 
 Incorporates oral biophysics and formulation constraints:
 1. Chitosan Surface Compatibility (D/E anionic salt-bridges and I/K entrapment).

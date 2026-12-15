@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 DrNemo Caries Foundry — Command Line Interface
-Author: Dr. Roi Castrellon, DDS (DrNemo Caries Foundry)
+Author: Roi Castrellon (DrNemo Caries Foundry)
 
 Unified CLI for daemon controls, custom cyclic sequence docking, and point-mutation experiments.
 Usage:

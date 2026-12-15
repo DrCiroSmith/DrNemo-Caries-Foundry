@@ -1,7 +1,7 @@
 # Biophysical Falsification Benchmark: Operation Karl Popper
 
 **Autonomous Structural-Biology Verification Suite for *Streptococcus mutans* glucosyltransferase inhibitors**  
-*Principal Investigator:* Dr. Roi Castrellon, DDS (DrNemo Oral Biophysics Research, Miami, FL, USA)  
+*Principal Investigator:* Roi Castrellon (DrNemo Oral Biophysics Research, Miami, FL, USA)  
 *Benchmark Version:* 2.0.0 (Empirical $28.0\text{ \AA}$ Dual-Scoring Vina + Vinardo + OpenMM)  
 *Status:* Every disproof angle now records where its numbers came from. On the committed
 data, eight are recomputed on the run, three are read from the contender database, and one
